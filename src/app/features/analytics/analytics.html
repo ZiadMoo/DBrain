@@ -1,0 +1,162 @@
+<div class="analytics-layout" [class.has-details]="panel() && state.can('details') && latest()" [style.--details-width.px]="panelWidth()">
+  <section class="conversation-pane">
+    <div class="conversation-heading">
+      <div class="heading-icon"><app-icon name="Sparkles" [size]="21" /></div>
+      <div class="conversation-title"><h1>{{ prefs.t(conversation()?.title ?? 'AI Analytics Workspace') }}</h1><p>{{ prefs.t('AI Analytics Workspace') }} <span>·</span> {{ prefs.t('Data assistant') }}</p></div>
+      <div class="actions conversation-actions">
+        @if (conversation(); as active) {
+          <button class="icon-btn bordered" [class.selected]="active.saved" (click)="favorite()" [attr.aria-label]="prefs.t(active.saved ? 'Unsave conversation' : 'Save conversation')" [title]="prefs.t('Save conversation')"><app-icon name="Star" [size]="17" /></button>
+          <details class="details-menu"><summary class="icon-btn bordered" [attr.aria-label]="prefs.t('Conversation options')"><app-icon name="Ellipsis" [size]="19" /></summary><div class="menu-panel">
+            <button class="menu-item" (click)="openName('rename')">{{ prefs.t('Rename conversation') }}</button>
+            <button class="menu-item danger-text" (click)="dialog.set('delete')">{{ prefs.t('Delete conversation') }}</button>
+          </div></details>
+        }
+        @if (state.can('details') && latest()) { <button class="icon-btn bordered panel-toggle" [class.selected]="panel()" (click)="panel.update(value => !value)" [attr.aria-label]="prefs.t('Toggle query details')" [title]="prefs.t('Toggle query details')"><app-icon name="PanelRight" [size]="17" /></button> }
+      </div>
+    </div>
+
+    <div class="timeline" #timeline>
+      <div class="timeline-inner">
+        @if (!conversation()?.queries?.length && !pending()) {
+          <div class="welcome">
+            <span class="welcome-icon"><app-icon name="Sparkles" [size]="32" /></span>
+            <h2>{{ prefs.t('What would you like to explore?') }}</h2>
+            <p>{{ prefs.t('Ask a question about your data to get an answer, a chart, and the rows behind it.') }}</p>
+            <div class="prompt-grid">@for (prompt of hints(); track prompt) {
+              <button (click)="submit(promptText(prompt))" [disabled]="!effectiveDb()"><app-icon name="ChartColumn" [size]="17" /><span>{{ promptText(prompt) }}</span><app-icon name="ArrowUpRight" [size]="15" /></button>
+            }</div>
+            @if (!effectiveDb()) { <p class="muted">{{ prefs.t('No data source is available.') }} @if (state.session()?.role === 'admin') { <a routerLink="/connections">{{ prefs.t('Data Connections') }}</a> }</p> }
+          </div>
+        }
+        @for (query of conversation()?.queries ?? []; track query.id) {
+          <article class="turn">
+            <div class="question-row"><div class="question-bubble" dir="auto">{{ prefs.t(query.question) }}</div><span class="avatar question-avatar">{{ state.session()?.name?.slice(0, 1) }}</span></div>
+            @if (state.can('answers')) {
+              <div class="answer-head"><span class="assistant-mark"><app-icon name="Sparkles" [size]="16" /></span><strong>MyAnalyticsAI</strong><span class="answer-time">{{ prefs.date(query.timestamp) }}</span></div>
+              <div class="answer-content">
+                <p class="answer-text" dir="auto">{{ query.answer }}</p>
+                @if (query.rows.length) {
+                  @let stats = totals(query.rows);
+                  <div class="kpi-row">
+                    <div class="kpi"><span>{{ prefs.t('Net revenue') }}</span><strong>{{ formatted(stats.revenue) }}</strong><small class="positive"><app-icon name="ArrowUpRight" [size]="13" />{{ prefs.number(stats.growth, 1) }}% {{ prefs.t('vs prior period') }}</small></div>
+                    <div class="kpi"><span>{{ prefs.t('Transactions') }}</span><strong>{{ prefs.number(stats.orders) }}</strong><small>{{ prefs.t('Posted transactions') }}</small></div>
+                    <div class="kpi"><span>{{ prefs.t('Avg. transaction') }}</span><strong>{{ formatted(stats.average, false) }}</strong><small>{{ prefs.t('Net revenue per transaction') }}</small></div>
+                  </div>
+                  <div class="result-card">
+                    <div class="result-tabs" role="group" [attr.aria-label]="prefs.t('Result view')">
+                      <button [class.active]="resultTabs()[query.id] !== 'Data table'" (click)="changeResult(query.id, 'Visualization')"><app-icon name="ChartNoAxesCombined" [size]="15" />{{ prefs.t('Visualization') }}</button>
+                      <button [class.active]="resultTabs()[query.id] === 'Data table'" (click)="changeResult(query.id, 'Data table')"><app-icon name="Table2" [size]="15" />{{ prefs.t('Data table') }}</button>
+                      <span class="row-count">{{ prefs.number(query.rows.length) }} {{ prefs.t('rows') }}</span>
+                    </div>
+                    @if (resultTabs()[query.id] === 'Data table') { <app-results-table [rows]="query.rows" /> }
+                    @else { <app-chart [rows]="query.rows" [title]="query.breakdown ? 'Revenue by region' : 'Revenue trend'" [subtitle]="query.breakdown ? 'Net revenue by sales territory' : 'Net revenue and prior period'" [initial]="query.breakdown ? 'Bar' : 'Area'" [breakdown]="!!query.breakdown" [exportable]="state.can('export')" /> }
+                  </div>
+                  <div class="result-insight"><app-icon name="Zap" [size]="17" /><div><strong>{{ prefs.t('Period comparison') }}</strong><p>{{ prefs.t('Prior-period net revenue') }} {{ formatted(stats.prior) }} · {{ prefs.t('Current-period net revenue') }} {{ formatted(stats.revenue) }}</p></div></div>
+                }
+                <div class="feedback-bar">
+                  <button class="icon-btn" [class.selected]="query.feedback?.vote === 'up'" (click)="feedback(query, 'up')" [attr.aria-label]="prefs.t('Helpful answer')" [title]="prefs.t('Helpful answer')"><app-icon name="ThumbsUp" [size]="15" /></button>
+                  <button class="icon-btn" [class.selected]="query.feedback?.vote === 'down'" (click)="feedback(query, 'down')" [attr.aria-label]="prefs.t('Unhelpful answer')" [title]="prefs.t('Unhelpful answer')"><app-icon name="ThumbsDown" [size]="15" /></button>
+                  <button class="text-btn" (click)="feedback(query, 'correction')">{{ prefs.t('Submit correction') }}</button>
+                  <button *appPermit="'details'" class="text-btn" (click)="view(query)">{{ prefs.t('Query details') }}</button>
+                  @if (query.rows.length && state.can('reports')) { <button class="text-btn" (click)="openName('report', query)">{{ prefs.t('Save as report') }}</button> }
+                </div>
+                @if ($last && query.rows.length && !pending()) { <div class="follow-ups">@for (prompt of hints(query); track prompt) { <button class="btn" (click)="submit(promptText(prompt))"><app-icon name="ArrowUpRight" [size]="14" />{{ promptText(prompt) }}</button> }</div> }
+              </div>
+            }
+          </article>
+        }
+        @if (pending(); as request) {
+          <article class="turn pending">
+            <div class="question-row"><div class="question-bubble" dir="auto">{{ request.question }}</div><span class="avatar question-avatar">{{ state.session()?.name?.slice(0, 1) }}</span></div>
+            <div class="answer-head" role="status"><span class="assistant-mark"><app-icon name="Sparkles" [size]="16" /></span><strong>{{ prefs.t(request.stage) }}</strong><span class="processing"><i></i><i></i><i></i></span></div>
+            @if (request.preview) { <p class="answer-text answer-content" dir="auto">{{ request.preview }}</p> }
+            @else { <div class="skeleton"></div><div class="skeleton short"></div> }
+          </article>
+        }
+      </div>
+    </div>
+
+    <footer class="composer-area"><div class="composer-inner"><form class="composer" (ngSubmit)="submit()">
+      <textarea #composer rows="1" name="question" [ngModel]="question()" (ngModelChange)="question.set($event)" (keydown)="keyboard($event)" [placeholder]="prefs.t(conversation() ? 'Ask a follow-up question...' : 'Ask a question about your data...')" [attr.aria-label]="prefs.t('Your question')" dir="auto"></textarea>
+      <div class="composer-tools"><label class="database-chip"><app-icon name="Database" [size]="15" /><select name="database" [attr.aria-label]="prefs.t('Data source')" [ngModel]="effectiveDb()" (ngModelChange)="database.set($event)">
+        @for (connection of state.connections(); track connection.id) { <option [value]="connection.id">{{ connection.name }}</option> }
+        @empty { <option value="">{{ prefs.t('No data source') }}</option> }
+      </select></label>
+      @if (pending()) { <button type="button" class="send" (click)="stop(true)" [attr.aria-label]="prefs.t('Stop generating')"><app-icon name="Square" [size]="15" /></button> }
+      @else { <button type="submit" class="send" [disabled]="!question().trim() || !effectiveDb()" [attr.aria-label]="prefs.t('Send question')"><app-icon name="ArrowUp" [size]="19" /></button> }</div>
+    </form><div class="composer-caption"><span><app-icon name="Shield" [size]="12" />{{ prefs.t('Uses authorized data only') }}</span><span>{{ prefs.t('Simulated results') }} <b>·</b> {{ prefs.t('Enter to send') }}</span></div></div></footer>
+  </section>
+
+  @if (panel() && state.can('details')) {
+    @if (latest(); as query) {
+      <aside class="query-panel" [attr.aria-label]="prefs.t('Query Details')">
+        <button class="panel-resizer" (pointerdown)="resize($event)" [attr.aria-label]="prefs.t('Resize query details')"></button>
+        <header><span class="panel-icon"><app-icon name="PanelRight" [size]="17" /></span><h2>{{ prefs.t('Query Details') }}</h2><button class="icon-btn" (click)="panel.set(false)" [attr.aria-label]="prefs.t('Close')"><app-icon name="X" [size]="17" /></button></header>
+        <div class="panel-tabs" role="group" [attr.aria-label]="prefs.t('Query detail view')">
+          <button [class.active]="tab() === 'Details'" (click)="tab.set('Details')">{{ prefs.t('Details') }}</button>
+          <button *appPermit="'sql'" [class.active]="tab() === 'SQL'" (click)="tab.set('SQL')">SQL</button>
+          <button *appPermit="'lineage'" [class.active]="tab() === 'Lineage'" (click)="tab.set('Lineage')">{{ prefs.t('Lineage') }}</button>
+        </div>
+        <div class="panel-body">
+          @if (tab() === 'Details') {
+            <section class="panel-section"><h3>{{ prefs.t('Execution') }}</h3><dl>
+              <div><dt>{{ prefs.t('Status') }}</dt><dd><span class="status" [class.success]="query.status === 'Success'" [class.warning]="query.status !== 'Success'"><i></i>{{ prefs.t(query.status) }}</span></dd></div>
+              <div><dt>{{ prefs.t('Execution time') }}</dt><dd>{{ prefs.number(query.duration / 1000, 2) }} s</dd></div>
+              <div><dt>{{ prefs.t('Rows returned') }}</dt><dd>{{ prefs.number(query.rows.length) }}</dd></div>
+              <div><dt>{{ prefs.t('Timestamp') }}</dt><dd>{{ prefs.date(query.timestamp) }}</dd></div>
+              @if (query.retries) { <div><dt>{{ prefs.t('Retries') }}</dt><dd>{{ prefs.number(query.retries) }}</dd></div> }
+            </dl></section>
+            <section class="panel-section"><h3>{{ prefs.t('Data source') }}</h3><div class="source-card"><span><app-icon name="Database" [size]="17" /></span><div><strong>{{ databaseName(query.database) }}</strong><small>{{ query.dialect ?? databaseEngine(query.database) }}</small></div></div></section>
+            @if (selectedTable(query); as table) {
+              <section class="panel-section"><h3>{{ prefs.t('Referenced tables') }}</h3><div class="schema-token" dir="ltr"><app-icon name="Table2" [size]="14" />analytics.{{ table }}</div></section>
+              @if (query.rules?.length) { <section class="panel-section"><h3>{{ prefs.t('Business rules applied') }}</h3>@for (rule of query.rules; track $index) {
+                <div class="rule-token"><app-icon name="Check" [size]="13" />{{ prefs.t(rule) }}</div>
+              }</section> }
+              @if (state.can('sql')) { <button class="btn panel-link" (click)="tab.set('SQL')"><app-icon name="Code" [size]="16" />{{ prefs.t('View generated SQL') }}<app-icon name="ArrowRight" [size]="14" /></button> }
+            }
+          }
+          @if (tab() === 'SQL' && state.can('sql')) {
+            @if (query.sql && selectedTable(query)) {
+              <app-sql [sql]="query.sql" />
+              <p class="muted">{{ prefs.t('Validated read-only query') }}</p>
+              <button class="btn" (click)="dialog.set('sql')"><app-icon name="Expand" [size]="15" />{{ prefs.t('Expand SQL') }}</button>
+            } @else { <p class="muted">{{ prefs.t('SQL is unavailable for this query.') }}</p> }
+          }
+          @if (tab() === 'Lineage' && state.can('lineage')) {
+            @if (selectedTable(query); as table) {
+              @defer (on immediate) { <app-graph [table]="table" [lineage]="true" [source]="databaseName(query.database)" [allowedColumns]="state.visibleColumns(query.database).map(columnName)" [breakdown]="!!query.breakdown" /> }
+              @placeholder { <div class="skeleton"></div> }
+            } @else { <p class="muted">{{ prefs.t('Lineage is unavailable for this query.') }}</p> }
+          }
+        </div>
+        <div class="panel-footer"><span class="live-dot"></span>{{ prefs.t('Simulated query metadata') }}</div>
+      </aside>
+    }
+  }
+</div>
+
+@switch (dialog()) {
+  @case ('feedback') {
+    <app-modal [title]="prefs.t('Share feedback')" (closed)="dialog.set(null)">
+      <form (ngSubmit)="saveFeedback()">
+        <label>{{ prefs.t('Reason') }}<select name="reason" [ngModel]="reason()" (ngModelChange)="reason.set($event)">
+          @for (item of ['Incorrect answer', 'Incorrect interpretation', 'Incorrect business calculation', 'Irrelevant visualization', 'Missing information', 'Other']; track item) { <option [value]="item">{{ prefs.t(item) }}</option> }
+        </select></label>
+        <label>{{ prefs.t('Comments') }}<textarea name="note" rows="4" [ngModel]="note()" (ngModelChange)="note.set($event)"></textarea></label>
+        <div class="form-actions"><button type="button" class="btn" (click)="dialog.set(null)">{{ prefs.t('Cancel') }}</button><button class="btn primary" type="submit">{{ prefs.t('Submit feedback') }}</button></div>
+      </form>
+    </app-modal>
+  }
+  @case ('sql') {
+    @if (state.can('sql') && latest()?.sql && latest() && selectedTable(latest()!)) { <app-modal [title]="prefs.t('Generated SQL')" [wide]="true" (closed)="dialog.set(null)"><app-sql [sql]="latest()!.sql" /></app-modal> }
+  }
+  @case ('delete') {
+    <app-modal [title]="prefs.t('Delete conversation')" (closed)="dialog.set(null)"><p>{{ prefs.t('Delete this conversation and its query results?') }}</p><div class="form-actions"><button class="btn" (click)="dialog.set(null)">{{ prefs.t('Cancel') }}</button><button class="btn danger" (click)="remove()">{{ prefs.t('Delete') }}</button></div></app-modal>
+  }
+  @case ('rename') {
+    <app-modal [title]="prefs.t('Rename conversation')" (closed)="dialog.set(null)"><form (ngSubmit)="confirmName()"><label>{{ prefs.t('Name') }}<input name="title" [ngModel]="draftName()" (ngModelChange)="draftName.set($event)" required maxlength="96" /></label><div class="form-actions"><button class="btn primary" type="submit" [disabled]="!draftName().trim()">{{ prefs.t('Save') }}</button></div></form></app-modal>
+  }
+  @case ('report') {
+    <app-modal [title]="prefs.t('Save as report')" (closed)="dialog.set(null)"><form (ngSubmit)="confirmName()"><label>{{ prefs.t('Report title') }}<input name="title" [ngModel]="draftName()" (ngModelChange)="draftName.set($event)" required maxlength="96" /></label><div class="form-actions"><button class="btn primary" type="submit" [disabled]="!draftName().trim()">{{ prefs.t('Save') }}</button></div></form></app-modal>
+  }
+}

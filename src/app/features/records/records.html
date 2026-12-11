@@ -1,0 +1,185 @@
+<div class="page">
+  <div class="page-heading"><div><div class="page-eyebrow"><app-icon [name]="config().icon" [size]="16" />{{ prefs.t(section() === 'companies' || section() === 'monitoring' ? 'Platform' : 'Workspace') }}</div><h1>{{ prefs.t(title()) }}</h1><p>{{ prefs.t(config().intro) }}</p></div>
+    @if (config().add; as add) { <button class="btn primary" (click)="show('edit')"><app-icon name="Plus" [size]="17" />{{ prefs.t(add) }}</button> }
+  </div>
+  @if (section() === 'insights') {
+    <div class="insight-grid">@for (item of sourceRecords(); track item.id) {
+      <article class="surface insight-card">
+        <span class="status warning"><i></i>{{ prefs.t('High severity') }}</span>
+        <h2>{{ prefs.t(item.name) }}</h2><p>{{ prefs.t(item.detail) }}</p>
+        <div class="insight-values"><div><span>{{ prefs.t('Current value') }}</span><strong>{{ prefs.number(+item.fields!['actual']) }}</strong></div><div><span>{{ prefs.t('Expected value') }}</span><strong>{{ prefs.number(+item.fields!['expected']) }}</strong></div><div><span>{{ prefs.t('Deviation') }}</span><strong>−14%</strong></div></div>
+        <app-chart [rows]="insightRows(item)" [initial]="'Bar'" [title]="'Observed vs expected'" [controls]="false" />
+        <p class="muted">{{ prefs.t('Compare order volume and average transaction value to investigate possible drivers.') }}</p>
+        <p class="muted">{{ prefs.t('Detected') }} · {{ prefs.date(item.fields!['detection']) }} · {{ prefs.t(item.meta) }}</p>
+        <a class="btn primary" routerLink="/analytics" [queryParams]="{ask: prefs.t(item.fields!['investigation'])}">{{ prefs.t('Investigate in AI Workspace') }}<app-icon name="ArrowRight" [size]="15" /></a>
+      </article>
+    } @empty { <div class="empty"><app-icon name="Activity" /><h3>{{ prefs.t('No insights yet') }}</h3></div> }</div>
+  } @else {
+    @if (section() === 'monitoring') {
+      <div class="dashboard-metrics">
+        <div class="kpi"><span>{{ prefs.t('API availability') }}</span><strong>99.98%</strong><small>{{ prefs.t('Simulated data') }}</small></div>
+        <div class="kpi"><span>{{ prefs.t('AI service availability') }}</span><strong>99.92%</strong><small>{{ prefs.t('Simulated data') }}</small></div>
+        <div class="kpi"><span>{{ prefs.t('Query failure rate') }}</span><strong>1.6%</strong><small>{{ prefs.t('Simulated data') }}</small></div>
+        <div class="kpi"><span>{{ prefs.t('Average response time') }}</span><strong>1.24 s</strong><small>{{ prefs.t('Simulated data') }}</small></div>
+      </div>
+    }
+    <section class="surface list-card">
+      <div class="table-tools"><label class="input-icon"><app-icon name="Search" [size]="17" /><input [ngModel]="search()" (ngModelChange)="search.set($event); page.set(0)" [placeholder]="prefs.t('Search records')" /></label>
+        <div class="actions">
+          @if (section() === 'people') { <select [ngModel]="roleFilter()" (ngModelChange)="roleFilter.set($event); page.set(0)" [attr.aria-label]="prefs.t('Filter by role')"><option value="">{{ prefs.t('All roles') }}</option>@for (role of roleOptions(); track role.id) { <option [value]="role.id">{{ prefs.t(role.name) }}</option> }</select> }
+          <select [ngModel]="status()" (ngModelChange)="status.set($event); page.set(0)" [attr.aria-label]="prefs.t('Filter by status')"><option value="">{{ prefs.t('All statuses') }}</option>@for (value of statuses; track value) { <option [value]="value">{{ prefs.t(value) }}</option> }</select>
+        </div>
+      </div>
+      <div class="table-scroll"><table><thead><tr><th>{{ prefs.t('Name') }}</th><th>{{ prefs.t(config().detail) }}</th><th>{{ prefs.t(config().meta) }}</th><th>{{ prefs.t('Status') }}</th>
+      @if (section() === 'companies') { <th>{{ prefs.t('Users / connections') }}</th><th>{{ prefs.t('Registered') }}</th> }
+      @if (section() === 'connections') { <th>{{ prefs.t('Last synchronized') }}</th> }
+      <th>{{ prefs.t('Actions') }}</th></tr></thead><tbody>
+      @for (item of paged(); track item.id) {
+        <tr>
+          <td><button class="entity" (click)="show('view', item)"><span class="entity-icon"><app-icon [name]="config().icon" [size]="17" /></span><strong>{{ prefs.t(item.name) }}</strong></button></td>
+          <td>{{ prefs.t(item.detail) }}</td><td>{{ prefs.t(section() === 'people' ? roleName(item) : item.meta) }}</td>
+          <td><span class="status" [class.success]="isHealthy(item.status)" [class.warning]="!isHealthy(item.status)"><i></i>{{ prefs.t(item.status) }}</span></td>
+          @if (section() === 'companies') { <td>{{ item.fields?.['users'] }} / {{ item.fields?.['connections'] }}</td><td>{{ prefs.date(item.fields?.['registered'] ?? '') }}</td> }
+          @if (section() === 'connections') { <td>{{ item.fields?.['sync'] ? prefs.date(item.fields!['sync']) : '—' }}</td> }
+          <td><button class="icon-btn bordered" (click)="show('view', item)" [attr.aria-label]="prefs.t('View details')"><app-icon name="Ellipsis" [size]="18" /></button></td>
+        </tr>
+      } @empty { <tr><td colspan="7"><div class="empty"><app-icon [name]="config().icon" /><h3>{{ prefs.t('No records found') }}</h3><p>{{ prefs.t('Try a different search or filter.') }}</p></div></td></tr> }
+      </tbody></table></div>
+      <footer class="table-footer"><span>{{ prefs.number(filtered().length) }} {{ prefs.t('records') }}</span><div class="actions"><button class="icon-btn bordered" [disabled]="page() === 0" (click)="page.update(value => value - 1)" [attr.aria-label]="prefs.t('Previous page')"><app-icon name="ChevronLeft" [size]="15" /></button><span>{{ prefs.number(page() + 1) }} / {{ prefs.number(pageCount()) }}</span><button class="icon-btn bordered" [disabled]="page() + 1 >= pageCount()" (click)="page.update(value => value + 1)" [attr.aria-label]="prefs.t('Next page')"><app-icon name="ChevronRight" [size]="15" /></button></div></footer>
+    </section>
+  }
+</div>
+
+@if (mode() === 'edit') {
+  <app-modal [title]="prefs.t(record() ? 'Edit details' : config().add ?? 'Create')" [wide]="section() === 'roles'" (closed)="close()">
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      @if (editingConnection()) { <ol class="wizard-steps">@for (step of steps; track step) { <li [class.active]="$index === wizard()"><span>{{ prefs.number($index + 1) }}</span>{{ prefs.t(step) }}</li> }</ol> }
+      @if (editingConnection() && wizard() === 0) {
+        <div class="provider-grid">@for (item of providers; track item) { <button class="btn" type="button" [class.selected]="provider() === item" (click)="changeProvider(item)"><app-icon name="Database" [size]="17" />{{ item }}</button> }</div>
+      }
+      @if (!editingConnection() || wizard() === 1) {
+        <label>{{ prefs.t('Name') }}<input formControlName="name" required /></label>
+        @if (section() !== 'connections') {
+          <label>{{ prefs.t(config().detail) }}<input formControlName="detail" [type]="section() === 'people' ? 'email' : 'text'" required /></label>
+        } @else if (!editingConnection()) {
+          <label>{{ prefs.t('Provider') }}<select formControlName="detail" (change)="changeProvider($any($event.target).value)">@for (item of providers; track item) { <option [value]="item">{{ item }}</option> }</select></label>
+        }
+        <div class="form-grid">@for (field of fields(); track field.key) {
+          <label>{{ prefs.t(field.label) }}
+            @if (isSelect(field)) { <select [ngModel]="draftFields()[field.key] ?? ''" (ngModelChange)="fieldChange(field.key, $event)" [ngModelOptions]="{standalone: true}"><option value="">{{ prefs.t('Select an option') }}</option>@for (option of options(field); track option.id) { <option [value]="option.id">{{ prefs.t(option.name) }}</option> }</select> }
+            @else { <input [type]="field.type ?? 'text'" [ngModel]="draftFields()[field.key] ?? ''" (ngModelChange)="fieldChange(field.key, $event)" [ngModelOptions]="{standalone: true}" /> }
+          </label>
+        }</div>
+        @if (editingConnection()) { <label>{{ prefs.t('Demo secret (optional)') }}<input type="password" autocomplete="new-password" [ngModel]="password()" (ngModelChange)="password.set($event)" [ngModelOptions]="{standalone: true}" /></label><p class="muted">{{ prefs.t('Use dummy values for this simulated connection.') }}</p> }
+        @if (section() === 'semantic') { <label>{{ prefs.t('Type') }}<select formControlName="meta">@for (item of ['Metric', 'Dimension', 'Term', 'Restriction']; track item) { <option [value]="item">{{ prefs.t(item) }}</option> }</select></label> }
+      }
+      @if (editingConnection() && wizard() === 2) {
+        <p>{{ prefs.t('Run a simulated connection check before discovering the schema.') }}</p>
+        <button type="button" class="btn" (click)="test()" [disabled]="busy()"><app-icon name="Activity" [size]="16" />{{ prefs.t(busy() ? 'Testing connection…' : 'Test connection') }}</button>
+        @if (tested() !== null) { <p class="muted">{{ prefs.t(tested() ? 'Connection test passed' : 'Connection test failed') }}</p> }
+      }
+      @if (editingConnection() && wizard() === 3) {
+        <div class="stack"><span class="schema-token" dir="ltr">analytics.{{ state.tenant().table }}</span>@for (column of schemaColumns; track column.name) { <span class="schema-token" dir="ltr">{{ column.name }} · {{ column.type }}</span> }</div>
+      }
+      @if (editingConnection() && wizard() === 4) {
+        <p>{{ prefs.t('Grant roles access to the discovered data.') }}</p>
+        @for (role of roleOptions(); track role.id) { @if (role.id !== 'administrator') { <label class="checkbox"><input type="checkbox" [checked]="roleAccess().includes(role.id)" (change)="toggleRole(role.id)" />{{ prefs.t(role.name) }}</label> } }
+      }
+      @if (editingConnection() && wizard() === 5) { <dl class="detail-list"><div><dt>{{ prefs.t('Name') }}</dt><dd>{{ form.controls.name.value }}</dd></div><div><dt>{{ prefs.t('Provider') }}</dt><dd>{{ provider() }}</dd></div><div><dt>{{ prefs.t('Access') }}</dt><dd>{{ prefs.number(roleAccess().length) }} {{ prefs.t('roles') }}</dd></div></dl> }
+      @if (section() === 'roles') {
+        <div class="permission-matrix">@for (group of groups; track group.title) {
+          <section><h3>{{ prefs.t(group.title) }}</h3>@for (permission of group.permissions; track permission) { <label class="checkbox"><input type="checkbox" [checked]="selectedPermissions().includes(permission)" (change)="togglePermission(permission)" />{{ prefs.t('permission.' + permission) }}</label> }</section>
+        }</div>
+        <h3>{{ prefs.t('Data access permissions') }}</h3>
+        <div class="permission-tree">
+          @for (connection of state.workspace().records.connections; track connection.id) {
+            @let keys = connectionKeys(connection.id);
+            <details open><summary><label class="checkbox"><input type="checkbox" [checked]="allKeys(keys)" [indeterminate]="someKeys(keys)" (change)="selectKeys(keys)" />{{ connection.name }}</label></summary>
+              <details open><summary><label class="checkbox"><input type="checkbox" [checked]="allKeys(keys)" [indeterminate]="someKeys(keys)" (change)="selectKeys(keys)" /><code>analytics</code></label></summary>
+                @for (table of tables(); track table) {
+                  @let tableGrants = tableKeys(connection.id, table);
+                  <details><summary><label class="checkbox"><input type="checkbox" [checked]="allKeys(tableGrants)" [indeterminate]="someKeys(tableGrants)" (change)="selectKeys(tableGrants)" /><code>{{ table }}</code></label></summary>
+                    @for (column of columnsFor(table); track column.name) { <label class="checkbox"><input type="checkbox" [checked]="hasKey(tableGrants[$index])" (change)="selectKeys([tableGrants[$index]])" /><code>{{ column.name }}</code></label> }
+                  </details>
+                }
+              </details>
+            </details>
+          }
+        </div>
+        <p class="muted">{{ prefs.t('Permission preview') }} · {{ prefs.number(selectedPermissions().length) }} {{ prefs.t('actions') }} · {{ selectedAccess().includes('*') ? prefs.t('All columns') : prefs.number(selectedAccess().length) + ' ' + prefs.t('columns') }}</p>
+      }
+      @if (formError()) { <p class="form-error" role="alert">{{ prefs.t(formError()) }}</p> }
+      <div class="form-actions">
+        @if (editingConnection() && wizard() > 0) { <button class="btn" type="button" [disabled]="busy()" (click)="wizard.update(step => step - 1)">{{ prefs.t('Back') }}</button> }
+        @else { <button class="btn" type="button" (click)="close()">{{ prefs.t('Cancel') }}</button> }
+        @if (editingConnection() && wizard() < 5) { <button class="btn primary" type="button" [disabled]="busy() || wizard() === 2 && !tested()" (click)="nextStep()">{{ prefs.t('Continue') }}</button> }
+        @else { <button class="btn primary" type="submit" [disabled]="busy()">{{ prefs.t(busy() ? 'Saving…' : 'Save') }}</button> }
+      </div>
+    </form>
+  </app-modal>
+}
+
+@if (record(); as item) {
+  @switch (mode()) {
+    @case ('view') {
+      <app-modal [title]="prefs.t(item.name)" [wide]="section() === 'reports'" (closed)="close()">
+        <p>{{ prefs.t(item.detail) }}</p><span class="status" [class.success]="isHealthy(item.status)" [class.warning]="!isHealthy(item.status)"><i></i>{{ prefs.t(item.status) }}</span>
+        <dl class="detail-list">@for (entry of recordFields(item); track entry[0]) { <div><dt>{{ prefs.t('field.' + entry[0]) }}</dt><dd>{{ ['sync', 'registered', 'invited', 'lastSimulation'].includes(entry[0]) ? prefs.date(entry[1]) : prefs.t(entry[1]) }}</dd></div> }</dl>
+        @if (section() === 'roles') {
+          <h3>{{ prefs.t('Assigned employees') }}</h3><ul>@for (person of state.workspace().records.people; track person.id) { @if (person.fields?.['role'] === item.id) { <li>{{ person.name }} · {{ person.detail }}</li> } }</ul>
+          <h3>{{ prefs.t('Permission preview') }}</h3><p class="muted">{{ item.permissions?.length ?? 0 }} {{ prefs.t('actions') }} · {{ item.access?.includes('*') ? prefs.t('All columns') : (item.access?.length ?? 0) + ' ' + prefs.t('columns') }}</p>
+        }
+        @if (section() === 'people') {
+          <h3>{{ prefs.t('Authorized data connections') }}</h3><ul>@for (connection of state.workspace().records.connections; track connection.id) { @if (connectionRoles(connection).includes(item.fields?.['role'] ?? '')) { <li>{{ connection.name }}</li> } }</ul>
+          @if (item.status === 'Invited') { <a class="btn" routerLink="/invite" [queryParams]="{tenant: state.tenant().id, invitation: item.id}">{{ prefs.t('Open demo invitation') }}</a> }
+        }
+        @if (section() === 'reports') {
+          @if (reportQuery(); as query) {
+            <p dir="auto">{{ query.answer }}</p><app-chart [rows]="query.rows" [exportable]="state.can('export')" [breakdown]="!!query.breakdown" [initial]="query.breakdown ? 'Bar' : 'Area'" />
+            <app-results-table [rows]="query.rows" />
+            <a class="btn" routerLink="/analytics" [queryParams]="{c: query.conversation, q: query.id}">{{ prefs.t('Open conversation') }}</a>
+          } @else { <p class="muted">{{ prefs.t('Choose a source conversation to display its results.') }}</p> }
+        }
+        <div class="form-actions wrap">
+          @if (!readonlySection() && item.id !== 'administrator') { <button class="btn" (click)="show('edit', item)">{{ prefs.t('Edit') }}</button> }
+          @if (section() === 'people' || section() === 'alerts' || section() === 'rules' || section() === 'semantic') { <button class="btn" (click)="setStatus(item)">{{ prefs.t(activeText(item)) }}</button> }
+          @if (section() === 'people' && item.status === 'Invited') { <button class="btn" (click)="resend(item)">{{ prefs.t('Resend invitation') }}</button> }
+          @if (section() === 'roles' || section() === 'reports') { <button class="btn" (click)="duplicate(item)">{{ prefs.t('Duplicate') }}</button> }
+          @if (section() === 'reports' && state.can('schedule')) { <button class="btn" (click)="show('schedule', item)"><app-icon name="Clock" [size]="15" />{{ prefs.t('Schedule') }}</button><button class="btn" (click)="simulate(item)">{{ prefs.t('Simulate execution') }}</button> }
+          @if (section() === 'alerts') { <button class="btn" (click)="simulate(item)">{{ prefs.t('Simulate evaluation') }}</button> }
+          @if ((section() === 'rules' || section() === 'semantic') && item.status === 'Active') { <button class="btn" (click)="syncRule(item)">{{ prefs.t('Sync business context') }}</button> }
+          @if (section() === 'connections') {
+            <button class="btn" (click)="test(item)" [disabled]="busy()">{{ prefs.t('Test connection') }}</button><button class="btn" (click)="sync(item)" [disabled]="busy()">{{ prefs.t('Synchronize schema') }}</button>
+            <button class="btn" (click)="show('access', item)">{{ prefs.t('Manage access') }}</button><a class="btn" routerLink="/schema" [queryParams]="{source: item.id}">{{ prefs.t('View schema') }}</a>
+          }
+          @if (removable(item)) { <button class="btn danger-text" (click)="show('delete', item)">{{ prefs.t('Delete') }}</button> }
+        </div>
+      </app-modal>
+    }
+    @case ('delete') {
+      <app-modal [title]="prefs.t('Delete item')" (closed)="close()"><p>{{ prefs.t('Permanently delete this item?') }}</p><div class="form-actions"><button class="btn" (click)="close()">{{ prefs.t('Cancel') }}</button><button class="btn danger" (click)="remove(item)">{{ prefs.t('Delete') }}</button></div></app-modal>
+    }
+    @case ('schedule') {
+      <app-modal [title]="prefs.t('Schedule report')" (closed)="close()">
+        <p class="muted">{{ prefs.t('Schedules simulate execution and delivery.') }}</p>
+        <form [formGroup]="form" (ngSubmit)="schedule(item)">
+          <div class="form-grid">
+            <label>{{ prefs.t('Frequency') }}<select [ngModel]="draftFields()['frequency'] || ''" (ngModelChange)="field('frequency', $event)" [ngModelOptions]="{standalone:true}"><option value="">{{ prefs.t('Select an option') }}</option>@for (frequency of frequencies; track frequency) { <option [value]="frequency">{{ prefs.t(frequency) }}</option> }</select></label>
+            <label>{{ prefs.t('Execution time') }}<input type="time" [ngModel]="draftFields()['time'] || ''" (ngModelChange)="field('time', $event)" [ngModelOptions]="{standalone:true}" /></label>
+            <label>{{ prefs.t('Time zone') }}<select [ngModel]="draftFields()['timezone'] || ''" (ngModelChange)="field('timezone', $event)" [ngModelOptions]="{standalone:true}"><option value="">{{ prefs.t('Select an option') }}</option>@for (zone of timeZones; track zone) { <option [value]="zone">{{ zone }}</option> }</select></label>
+            <label>{{ prefs.t('Status') }}<select formControlName="status"><option value="Active">{{ prefs.t('Active') }}</option><option value="Paused">{{ prefs.t('Paused') }}</option></select></label>
+          </div>
+          <label>{{ prefs.t('Recipient emails (comma separated)') }}<input [ngModel]="draftFields()['recipients'] || ''" (ngModelChange)="field('recipients', $event)" [ngModelOptions]="{standalone:true}" /></label>
+          @if (formError()) { <p class="form-error" role="alert">{{ prefs.t(formError()) }}</p> }
+          <div class="form-actions"><button class="btn primary" [disabled]="busy()" type="submit">{{ prefs.t('Save schedule') }}</button></div>
+        </form>
+      </app-modal>
+    }
+    @case ('access') {
+      <app-modal [title]="prefs.t('Manage access')" (closed)="close()">
+        <p>{{ item.name }}</p>@for (role of roleOptions(); track role.id) { @if (role.id !== 'administrator' && !role.access?.includes('*')) { <label class="checkbox"><input type="checkbox" [checked]="roleAccess().includes(role.id)" (change)="toggleRole(role.id)" />{{ prefs.t(role.name) }}</label> } }
+        <div class="form-actions"><button class="btn primary" (click)="applyAccess(item)" [disabled]="busy()">{{ prefs.t('Save access') }}</button></div>
+      </app-modal>
+    }
+  }
+}

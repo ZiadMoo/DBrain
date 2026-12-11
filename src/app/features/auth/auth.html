@@ -1,0 +1,50 @@
+<div class="auth-layout">
+  <section class="auth-feature">
+    <a class="brand" routerLink="/signin"><span class="brand-mark"><app-icon name="ChartNoAxesCombined" [size]="20" /></span><strong>{{ brand.name }}</strong></a>
+    <div class="auth-feature-content">
+      <h2>{{ prefs.t('From business question to clear answer.') }}</h2>
+      <p>{{ prefs.t('Explore authorized company data and share the analyses your team can act on.') }}</p>
+      <div class="auth-preview"><div><span class="assistant-mark"><app-icon name="Sparkles" [size]="17" /></span><strong>{{ prefs.t('Revenue trend') }}</strong></div>
+        <div class="auth-bars" aria-hidden="true">@for (height of [31, 46, 39, 62, 73, 91]; track height) { <i [style.height.%]="height"></i> }</div>
+        <div><span>{{ prefs.t('Net revenue') }}</span><strong>$2.00M</strong></div>
+      </div>
+    </div>
+  </section>
+  <main class="auth-main">
+    <div class="auth-tools"><button class="btn" (click)="prefs.language.set(prefs.language() === 'ar' ? 'en' : 'ar')"><app-icon name="Globe2" [size]="16" />{{ prefs.language() === 'ar' ? 'English' : 'العربية' }}</button><button class="icon-btn bordered" (click)="prefs.theme.set(prefs.dark() ? 'light' : 'dark')" [attr.aria-label]="prefs.t('Toggle theme')"><app-icon [name]="prefs.dark() ? 'Sun' : 'Moon'" /></button></div>
+    <div class="auth-form">
+      <a class="brand auth-mobile-brand" routerLink="/signin"><span class="brand-mark"><app-icon name="ChartNoAxesCombined" [size]="20" /></span><strong>{{ brand.name }}</strong></a>
+      <h1>{{ prefs.t(title()) }}</h1>
+      @if (mode() === 'registration') {
+        @if (state.registration(); as registration) {
+          <p class="muted">{{ prefs.t('Company registrations are assessed automatically in this demo.') }}</p>
+          <span class="status" [class.success]="registration.status === 'Approved'" [class.warning]="registration.status !== 'Approved'"><i></i>{{ prefs.t(registration.status) }}</span>
+          @if (registration.status === 'Approved') { <div class="form-actions"><button class="btn primary" (click)="activate()">{{ prefs.t('Start onboarding') }}<app-icon name="ArrowRight" [size]="16" /></button></div> }
+          @if (registration.status === 'Rejected') { <p class="form-error">{{ prefs.t('Use a company email domain to register.') }}</p><a class="btn" routerLink="/register">{{ prefs.t('Try again') }}</a> }
+        } @else { <p class="muted">{{ prefs.t('No registration was found in this browser.') }}</p><a class="btn primary" routerLink="/register">{{ prefs.t('Register company') }}</a> }
+      } @else if (mode() === 'forgot' && resetEmail()) {
+        <p class="muted">{{ prefs.t('Continue to the simulated reset page.') }}</p><a class="btn primary" routerLink="/reset">{{ prefs.t('Open demo reset link') }}</a>
+      } @else {
+        <p class="muted">{{ prefs.t(mode() === 'signin' ? 'Access your organization’s analytics workspace.' : 'Use demo information for this simulated workflow.') }}</p>
+        <form [formGroup]="form" (ngSubmit)="submit()">
+          @if (mode() === 'register') {
+            <label>{{ prefs.t('Company name') }}<input formControlName="company" autocomplete="organization" /></label>
+            <div class="form-grid"><label>{{ prefs.t('Industry') }}<select formControlName="industry"><option value="">{{ prefs.t('Select an option') }}</option>@for (item of ['Retail & e-commerce', 'Logistics', 'Healthcare', 'Technology', 'Other']; track item) { <option [value]="item">{{ prefs.t(item) }}</option> }</select></label>
+            <label>{{ prefs.t('Company size') }}<select formControlName="size"><option value="">{{ prefs.t('Select an option') }}</option>@for (item of ['1–25', '26–100', '101–500', '501+']; track item) { <option [value]="item">{{ item }}</option> }</select></label></div>
+          }
+          @if (mode() === 'register' || mode() === 'invite') { <label>{{ prefs.t(mode() === 'register' ? 'Administrator name' : 'Full name') }}<input formControlName="name" autocomplete="name" /></label> }
+          @if (mode() !== 'reset') { <label>{{ prefs.t('Work email') }}<input formControlName="email" type="email" autocomplete="email" dir="ltr" placeholder="name@company.demo" /></label> }
+          @if (mode() !== 'forgot') { <label>{{ prefs.t('Password') }}<input formControlName="password" type="password" [attr.autocomplete]="mode() === 'signin' ? 'current-password' : 'new-password'" /></label> }
+          @if (mode() === 'reset') { <label>{{ prefs.t('Confirm password') }}<input formControlName="confirm" type="password" autocomplete="new-password" /></label> }
+          @if (mode() === 'signin') { <a class="auth-forgot" routerLink="/forgot">{{ prefs.t('Forgot password?') }}</a> }
+          @if (error()) { <p class="form-error" role="alert">{{ prefs.t(error()) }}</p> }
+          <button class="btn primary auth-submit" type="submit" [disabled]="busy()">{{ prefs.t(busy() ? 'Please wait…' : mode() === 'signin' ? 'Sign in' : mode() === 'register' ? 'Register company' : mode() === 'invite' ? 'Accept invitation' : mode() === 'forgot' ? 'Prepare reset link' : 'Reset password') }}<app-icon name="ArrowRight" [size]="16" /></button>
+        </form>
+      }
+      @if (mode() === 'signin') {
+        <div class="demo-accounts"><h2>{{ prefs.t('Demo accounts') }}</h2><div class="actions wrap"><button class="btn" (click)="demo('admin')">{{ prefs.t('Company Admin') }}</button><button class="btn" (click)="demo('analyst')">{{ prefs.t('Company User') }}</button><button class="btn" (click)="demo('platform')">{{ prefs.t('Platform Admin') }}</button></div></div>
+        <p class="auth-link">{{ prefs.t('New organization?') }} <a routerLink="/register">{{ prefs.t('Register company') }}</a></p>
+      } @else { <p class="auth-link"><a routerLink="/signin">{{ prefs.t('Back to sign in') }}</a></p> }
+    </div>
+  </main>
+</div>

@@ -1,0 +1,93 @@
+<div class="shell min-w-0" [class.compact]="compact()" [class.mobile-open]="mobile()">
+  @if (mobile()) { <button class="scrim" (click)="mobile.set(false)" [attr.aria-label]="prefs.t('Close navigation')"></button> }
+  <aside class="sidebar" [attr.aria-label]="prefs.t('Main navigation')">
+    <div class="brand-row"><a class="brand" routerLink="/"><span class="brand-mark"><app-icon name="ChartNoAxesCombined" [size]="19" /></span><strong>{{ brand.name }}</strong></a>
+      <button class="icon-btn collapse" (click)="toggle()" [matTooltip]="prefs.t('Toggle sidebar')" [attr.aria-label]="prefs.t('Toggle sidebar')"><app-icon name="PanelLeftClose" [size]="16" /></button>
+    </div>
+    <button class="workspace-select" (click)="open('workspace')" [matTooltip]="compact() ? state.tenant().name : ''">
+      <span class="workspace-mark">{{ state.session()?.role === 'platform' ? 'PA' : state.tenant().initials }}</span>
+      <span class="workspace-label"><strong>{{ state.session()?.role === 'platform' ? prefs.t('Platform Admin') : state.tenant().name }}</strong><small>{{ prefs.t('Demo workspace') }}</small></span>
+      <app-icon class="workspace-chevron" name="ChevronsUpDown" [size]="15" />
+    </button>
+    <a routerLink="/analytics" [queryParams]="{new: '1'}" class="new-conversation" [matTooltip]="compact() ? prefs.t('New conversation') : ''" [attr.aria-label]="prefs.t('New conversation')" [hidden]="!state.can('ask')">
+      <app-icon name="Plus" [size]="17" /><span>{{ prefs.t('New conversation') }}</span>
+    </a>
+    <nav class="nav-scroll">
+      @for (group of groups(); track group) {
+        @if (group !== 'Settings') {
+          <div class="nav-group"><div class="nav-heading">{{ prefs.t(group) }}</div>
+            @for (item of visible(); track item.path) {
+              @if (item.group === group) {
+                <a class="nav-link" [routerLink]="['/', item.path]" routerLinkActive="active" [matTooltip]="compact() ? prefs.t(item.label) : ''" [attr.aria-label]="prefs.t(item.label)">
+                  <app-icon [name]="item.icon" [size]="17" /><span>{{ prefs.t(item.label) }}</span>
+                </a>
+              }
+            }
+          </div>
+        }
+      }
+      @if (state.can('history') && state.conversations().length) {
+        <div class="nav-group recent"><div class="nav-heading"><span>{{ prefs.t('Recent conversations') }}</span><button class="icon-btn" (click)="open('search')" [attr.aria-label]="prefs.t('Search conversations')"><app-icon name="Search" [size]="13" /></button></div>
+          @for (item of state.conversations().slice(0, 4); track item.id) {
+            <a class="nav-link recent-link" routerLink="/analytics" [queryParams]="{c: item.id}" [title]="item.title"><app-icon [name]="item.saved ? 'Star' : 'MessageSquare'" [size]="15" /><span>{{ prefs.t(item.title) }}</span></a>
+          }
+        </div>
+      }
+    </nav>
+    <div class="sidebar-footer">
+      <a class="nav-link" routerLink="/settings" routerLinkActive="active" [attr.aria-label]="prefs.t('Settings')"><app-icon name="Settings" [size]="17" /><span>{{ prefs.t('Settings') }}</span></a>
+      <button class="user-row" (click)="open('account')" [attr.aria-label]="prefs.t('Account')"><span class="avatar">{{ initials() }}</span><span class="workspace-label"><strong>{{ state.session()?.name }}</strong><small>{{ prefs.t(state.session()?.role === 'admin' ? 'Company Admin' : state.session()?.role === 'platform' ? 'Platform Admin' : 'Company User') }}</small></span><app-icon class="workspace-chevron" name="Ellipsis" [size]="17" /></button>
+    </div>
+  </aside>
+  <div class="main-frame">
+    <header class="topbar">
+      <div class="top-left"><button class="icon-btn mobile-menu" (click)="mobile.set(true)" [attr.aria-label]="prefs.t('Open navigation')"><app-icon name="Menu" /></button><button class="icon-btn compact-open" (click)="toggle()" [attr.aria-label]="prefs.t('Toggle sidebar')"><app-icon name="PanelLeftClose" /></button>
+        <div class="breadcrumbs"><span>{{ prefs.t(current()?.group ?? 'Workspace') }}</span><app-icon name="ChevronRight" [size]="13" /><strong>{{ prefs.t(current()?.label ?? 'AI Workspace') }}</strong></div>
+      </div>
+      <div class="top-actions shrink-0">
+        <button class="search-trigger" (click)="open('search')" [attr.aria-label]="prefs.t('Search')"><app-icon name="Search" [size]="16" /><span>{{ prefs.t('Search anything...') }}</span><kbd>Ctrl K</kbd></button>
+        <button class="icon-btn top-icon" (click)="prefs.language.set(prefs.language() === 'en' ? 'ar' : 'en')" [matTooltip]="prefs.t('Switch language')" [attr.aria-label]="prefs.t('Switch language')"><app-icon name="Globe2" [size]="18" /></button>
+        <button class="icon-btn top-icon" (click)="prefs.theme.set(prefs.dark() ? 'light' : 'dark')" [matTooltip]="prefs.t('Toggle theme')" [attr.aria-label]="prefs.t('Toggle theme')"><app-icon [name]="prefs.dark() ? 'Sun' : 'Moon'" [size]="17" /></button>
+        <button class="icon-btn top-icon notification-button" (click)="open('notifications')" [attr.aria-label]="prefs.t('Notifications')"><app-icon name="Bell" [size]="18" />@if (unread()) { <i></i> }</button>
+        <span class="top-divider"></span><button class="avatar top-avatar" (click)="open('account')" [attr.aria-label]="prefs.t('Account')">{{ initials() }}</button>
+      </div>
+    </header>
+    <main class="main-content" id="main-content"><router-outlet /></main>
+  </div>
+</div>
+
+@if (overlay(); as dialog) {
+  <app-modal [title]="prefs.t(dialog === 'search' ? 'Search' : dialog === 'notifications' ? 'Notifications' : dialog === 'workspace' ? 'Workspace' : 'Account')" (closed)="overlay.set(null)">
+    @switch (dialog) {
+      @case ('search') {
+        <div class="input-icon"><app-icon name="Search" /><input autofocus [ngModel]="search()" (ngModelChange)="search.set($event)" [placeholder]="prefs.t('Search pages and conversations')" /></div>
+        <div class="command-results">
+          @for (item of found(); track item.path) { <a [routerLink]="['/', item.path]" (click)="overlay.set(null)"><app-icon [name]="item.icon" />{{ prefs.t(item.label) }}<app-icon name="ArrowRight" [size]="14" /></a> }
+          @for (item of foundConversations(); track item.id) { <a routerLink="/analytics" [queryParams]="{c: item.id}" (click)="overlay.set(null)"><app-icon name="MessageSquare" />{{ prefs.t(item.title) }}</a> }
+          @if (!found().length && !foundConversations().length) { <p class="muted">{{ prefs.t('No results found.') }}</p> }
+        </div>
+      }
+      @case ('notifications') {
+        <button class="btn" (click)="markAll()">{{ prefs.t('Mark all as read') }}</button>
+        <div class="command-results notifications">@for (item of notifications(); track item.id) {
+          <a [routerLink]="item.route" (click)="markAll(); overlay.set(null)"><app-icon name="Bell" /><span><strong>{{ prefs.t(item.title) }}</strong><small>{{ prefs.t(item.detail) }}</small></span></a>
+        } @empty { <p class="muted">{{ prefs.t('You’re all caught up.') }}</p> }</div>
+      }
+      @case ('workspace') {
+        <p class="muted">{{ state.tenant().name }} · {{ prefs.t(state.tenant().industry) }}</p>
+        @if (development) {
+          <label>{{ prefs.t('Demo tenant') }}<select [ngModel]="state.tenant().id" (ngModelChange)="switchRole(state.session()!.role, $event)">@for (tenant of state.tenants(); track tenant.id) { <option [value]="tenant.id">{{ tenant.name }}</option> }</select></label>
+          <label>{{ prefs.t('Demo role') }}<select [ngModel]="state.session()?.role" (ngModelChange)="switchRole($event)"><option value="admin">{{ prefs.t('Company Admin') }}</option><option value="analyst">{{ prefs.t('Company User') }}</option><option value="platform">{{ prefs.t('Platform Admin') }}</option></select></label>
+        }
+      }
+      @case ('account') {
+        <p class="muted">{{ state.session()?.email }}</p>
+        <div class="command-results">
+          <a routerLink="/settings" (click)="overlay.set(null)"><app-icon name="Settings" />{{ prefs.t('Personal Settings') }}</a>
+          @if (state.session()?.role === 'admin') { <a routerLink="/company-settings" (click)="overlay.set(null)"><app-icon name="Building2" />{{ prefs.t('Company Settings') }}</a> }
+        </div>
+        <button class="btn" (click)="state.changeSession(null)"><app-icon name="LogOut" [size]="16" />{{ prefs.t('Sign out') }}</button>
+      }
+    }
+  </app-modal>
+}

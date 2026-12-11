@@ -1,0 +1,15 @@
+@use '@angular/material' as mat;
+@use './styles/tokens';
+@use './styles/workspace';
+@use './styles/pages';
+@import 'tailwindcss/theme' layer(theme);
+@import 'tailwindcss/utilities' layer(utilities);
+@import '@fontsource/ibm-plex-sans-arabic/400.css';
+@import '@fontsource/ibm-plex-sans-arabic/500.css';
+@import '@fontsource/ibm-plex-sans-arabic/600.css';
+@import '@fontsource/ibm-plex-sans-arabic/700.css';
+
+html {
+  @include mat.theme((color: mat.$green-palette, typography: system-ui, density: -1));
+  @include mat.tooltip-overrides((container-color: var(--fg), supporting-text-color: var(--surface)));
+}
