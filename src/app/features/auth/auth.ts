@@ -4,14 +4,15 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { interval, map } from 'rxjs';
 import { Preferences } from '../../core/preferences';
-import { State } from '../../core/state';
+import { readLocal, State, writeLocal } from '../../core/state';
 import { Role } from '../../core/models';
 import { BRAND, TENANTS } from '../../mocks/demo';
 import { Icon } from '../../shared/icon';
+import { LoginIllustration } from './login-illustration';
 
 const titles: Record<string, string> = { signin: 'Sign in to your workspace', register: 'Register your company', invite: 'Accept your invitation', forgot: 'Reset your password', reset: 'Choose a new password', registration: 'Registration status' };
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, Icon], changeDetection: ChangeDetectionStrategy.OnPush, templateUrl: './auth.html',
+  imports: [ReactiveFormsModule, RouterLink, Icon, LoginIllustration], changeDetection: ChangeDetectionStrategy.OnPush, templateUrl: './auth.html',
 })
 export class AuthPage {
   private readonly route = inject(ActivatedRoute);
@@ -21,6 +22,8 @@ export class AuthPage {
   readonly prefs = inject(Preferences);
   readonly mode = toSignal(this.route.data.pipe(map(data => String(data['mode']))), { initialValue: 'signin' });
   readonly title = computed(() => titles[this.mode()]);
+  private readonly rememberedEmail = readLocal('login.email', '');
+  readonly showPassword = signal(false);
   readonly error = signal('');
   readonly busy = signal(false);
   readonly resetEmail = signal('');
@@ -29,9 +32,11 @@ export class AuthPage {
     company: new FormControl('', { nonNullable: true }), industry: new FormControl('', { nonNullable: true }),
     size: new FormControl('', { nonNullable: true }), name: new FormControl('', { nonNullable: true }),
     email: new FormControl('', { nonNullable: true, validators: [Validators.email] }),
+    remember: new FormControl(false, { nonNullable: true }),
     password: new FormControl('', { nonNullable: true }), confirm: new FormControl('', { nonNullable: true }),
   });
   constructor() {
+    if (this.mode() === 'signin') this.form.patchValue({ email: this.rememberedEmail, remember: !!this.rememberedEmail });
     const invitation = this.route.snapshot.queryParamMap.get('invitation');
     const tenant = this.route.snapshot.queryParamMap.get('tenant');
     if (invitation && tenant) {
@@ -54,7 +59,7 @@ export class AuthPage {
     if (this.busy()) return;
     this.error.set('');
     const mode = this.mode();
-    const { company, industry, size, name, password, confirm } = this.form.getRawValue();
+    const { company, industry, size, name, password, confirm, remember } = this.form.getRawValue();
     const email = this.form.controls.email.value.trim().toLowerCase();
     if (mode !== 'reset' && (!email || this.form.controls.email.invalid)) { this.error.set('Enter a valid work email.'); return; }
     if (mode !== 'forgot' && password.length < 8) { this.error.set('Use at least 8 characters.'); return; }
@@ -89,8 +94,9 @@ export class AuthPage {
             this.state.workspaceFor(item.id)?.records.people.some(person => person.detail.toLowerCase() === email && person.status === 'Active'));
           const person = organization && this.state.workspaceFor(organization.id)?.records.people.find(item => item.detail.toLowerCase() === email);
           if (organization && person) this.state.changeSession({ role: person.fields?.['role'] === 'administrator' ? 'admin' : 'analyst', tenant: organization.id, email, name: person.name });
-          else this.error.set('Use a listed demo account or register your company.');
+          else { this.error.set('Use a listed demo account or register your company.'); return; }
         }
+        writeLocal('login.email', remember ? email : '');
       }
     });
   }

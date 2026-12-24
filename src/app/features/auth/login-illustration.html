@@ -1,0 +1,34 @@
+﻿<div class="login-art">
+  <div class="login-art-crop" aria-hidden="true"></div>
+  <svg class="login-flow" viewBox="0 0 1520 1048" aria-hidden="true">
+    @for (path of paths; track path.name; let i = $index) {
+      <path [attr.id]="'login-flow-' + i" [attr.d]="path.d" fill="none" />
+      <g class="login-flow-packet" opacity="0">
+        <animate attributeName="opacity" values="0;0;1;1;0;0" [attr.keyTimes]="opacityTimes(path.start)" [attr.dur]="cycle + 's'" repeatCount="indefinite" />
+        <animateMotion [attr.dur]="cycle + 's'" [attr.keyTimes]="motionTimes(path.start, path.arrival)"
+          keyPoints="0;0;1;1;0;0" calcMode="linear" rotate="auto" repeatCount="indefinite">
+          <mpath [attr.href]="'#login-flow-' + i" />
+        </animateMotion>
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="0;180;180"
+            [attr.keyTimes]="facingTimes(path.arrival)" calcMode="discrete" [attr.dur]="cycle + 's'" repeatCount="indefinite" />
+          <path d="M -27,0 H 2" stroke="#67e8f9" [attr.stroke-width]="path.width" stroke-linecap="round" opacity=".58" />
+          <circle cx="-17" cy="0" r="2" fill="#c7faff" />
+          <path d="M -2,-4 L 5,0 L -2,4" fill="none" stroke="#adf4ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </g>
+      </g>
+      @if (showGuides) {
+        <path [attr.d]="path.d" fill="none" stroke="#f86bd0" stroke-width="3" opacity=".9">
+          <title>{{ path.name }}</title>
+        </path>
+      }
+    }
+  </svg>
+  <div class="login-art-light database"></div>
+  <div class="login-art-light sql"></div>
+  <div class="login-art-light chart"></div>
+  <div class="login-query" dir="ltr" [attr.aria-label]="question">
+    <app-icon name="Search" [size]="18" />
+    <span class="login-query-text" aria-hidden="true">{{ question }}</span>
+  </div>
+</div>

@@ -1,6 +1,6 @@
-# MyAnalyticsAI
+# Retex
 
-MyAnalyticsAI is a standalone Angular frontend for a multi-tenant analytics platform. It opens with a sample company-admin conversation so the chart, result table, and query metadata are available immediately.
+Retex is a standalone Angular frontend for a multi-tenant analytics platform. It opens with a sample company-admin conversation so the chart, result table, and query metadata are available immediately.
 
 ## Run locally
 

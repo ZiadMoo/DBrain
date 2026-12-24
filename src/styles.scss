@@ -2,6 +2,7 @@
 @use './styles/tokens';
 @use './styles/workspace';
 @use './styles/pages';
+@use './styles/login';
 @import 'tailwindcss/theme' layer(theme);
 @import 'tailwindcss/utilities' layer(utilities);
 @import '@fontsource/ibm-plex-sans-arabic/400.css';

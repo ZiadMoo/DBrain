@@ -25,7 +25,7 @@ const features = {
   onboarding: () => import('./features/onboarding/onboarding').then(module => module.OnboardingPage),
   overview: dashboard, platform: dashboard,
   people: records, roles: records, connections: records, rules: records, semantic: records,
-  reports: records, alerts: records, insights: records, companies: records, monitoring: records,
+  reports: records, alerts: records, companies: records, monitoring: records,
 };
 const auth = () => import('./features/auth/auth').then(module => module.AuthPage);
 export const routes: Routes = [

@@ -1,7 +1,7 @@
 <div class="shell min-w-0" [class.compact]="compact()" [class.mobile-open]="mobile()">
   @if (mobile()) { <button class="scrim" (click)="mobile.set(false)" [attr.aria-label]="prefs.t('Close navigation')"></button> }
   <aside class="sidebar" [attr.aria-label]="prefs.t('Main navigation')">
-    <div class="brand-row"><a class="brand" routerLink="/"><span class="brand-mark"><app-icon name="ChartNoAxesCombined" [size]="19" /></span><strong>{{ brand.name }}</strong></a>
+    <div class="brand-row"><a class="brand" routerLink="/" [attr.aria-label]="brand.name"><img class="brand-mark" src="retex-logo.png" width="36" height="36" alt="" /><strong>{{ brand.name }}</strong></a>
       <button class="icon-btn collapse" (click)="toggle()" [matTooltip]="prefs.t('Toggle sidebar')" [attr.aria-label]="prefs.t('Toggle sidebar')"><app-icon name="PanelLeftClose" [size]="16" /></button>
     </div>
     <button class="workspace-select" (click)="open('workspace')" [matTooltip]="compact() ? state.tenant().name : ''">

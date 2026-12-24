@@ -1,7 +1,7 @@
 import { Permission, Query, RecordItem, ResultRow, Session, Tenant, Workspace } from '../core/models';
 import { demoSql } from './query-text';
 
-export const BRAND = { name: 'MyAnalyticsAI', tagline: 'Intelligence workspace' };
+export const BRAND = { name: 'Retex', tagline: 'Intelligence workspace' };
 export const TENANTS: Tenant[] = [
   { id: 'meridian', name: 'Meridian Retail', initials: 'MR', industry: 'Retail & e-commerce', table: 'orders', metric: 'Revenue', factor: 1 },
   { id: 'atlas', name: 'Atlas Logistics', initials: 'AL', industry: 'Logistics', table: 'shipments', metric: 'Freight revenue', factor: 0.74 },
@@ -96,8 +96,8 @@ export function seed(tenant: Tenant): Workspace {
         item('archive', tenant.id === 'meridian' ? 'Retail Archive' : `${tenant.name} Archive`, 'Snowflake', 'Warning', 'archive'),
       ],
       rules: [
-        { ...item('net', 'Net revenue', 'Gross revenue less discounts and refunds for posted transactions.', 'Active', 'Financial calculation'), fields: { table: tenant.table, column: 'net_amount', category: 'Finance' } },
-        { ...item('posted', 'Posted transactions', 'Include only transactions with a posted status.', 'Active', 'Data restriction'), fields: { table: tenant.table, column: 'status', category: 'Governance' } },
+        { ...item('net', 'Net revenue', 'Gross revenue less discounts and refunds for posted transactions.', 'Active', 'Financial calculation'), fields: { database: 'warehouse', table: tenant.table, column: 'net_amount', category: 'Finance' } },
+        { ...item('posted', 'Posted transactions', 'Include only transactions with a posted status.', 'Active', 'Data restriction'), fields: { database: 'warehouse', table: tenant.table, column: 'status', category: 'Governance' } },
       ],
       semantic: [
         { ...item('metric', tenant.metric, 'Sum of net amounts for posted transactions.', 'Active', 'Metric'), fields: { table: tenant.table, column: 'net_amount', synonyms: 'net sales, turnover' } },

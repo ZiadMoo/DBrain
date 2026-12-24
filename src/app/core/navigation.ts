@@ -9,7 +9,6 @@ export const NAV: Nav[] = [
   { path: 'overview', label: 'Overview', icon: 'LayoutDashboard', group: 'Workspace', roles: ['admin'] },
   { path: 'history', label: 'Query History', icon: 'History', group: 'Workspace', roles: ['admin', 'analyst'], permission: 'history' },
   { path: 'reports', label: 'Reports', icon: 'FileChartColumn', group: 'Workspace', roles: ['admin', 'analyst'], permission: 'reports' },
-  { path: 'insights', label: 'Insights', icon: 'Activity', group: 'Workspace', roles: ['admin', 'analyst'], permission: 'insights' },
   { path: 'alerts', label: 'Alerts', icon: 'Bell', group: 'Workspace', roles: ['admin', 'analyst'], permission: 'alerts' },
   { path: 'connections', label: 'Data Connections', icon: 'Database', group: 'Administration', roles: ['admin'] },
   { path: 'schema', label: 'Schema Explorer', icon: 'GitFork', group: 'Administration', roles: ['admin'] },

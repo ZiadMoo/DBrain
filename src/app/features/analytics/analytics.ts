@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
+import { FREQUENCIES } from '../records/catalog';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -6,7 +7,7 @@ import { Subscription } from 'rxjs';
 import { Conversation, Query } from '../../core/models';
 import { Preferences } from '../../core/preferences';
 import { State } from '../../core/state';
-import { money, SAMPLE_QUESTION, totals } from '../../mocks/demo';
+import { BRAND, money, SAMPLE_QUESTION, totals } from '../../mocks/demo';
 import { Chart } from '../../shared/chart';
 import { Graph } from '../../shared/graph';
 import { Icon } from '../../shared/icon';
@@ -48,7 +49,11 @@ export class AnalyticsPage {
   readonly feedbackVote = signal<'down' | 'correction'>('down');
   readonly reason = signal('Incorrect answer');
   readonly note = signal('');
+  readonly brand = BRAND;
   readonly draftName = signal('');
+  readonly reportFrequency = signal('');
+  readonly reportTime = signal('');
+  readonly reportFrequencies = FREQUENCIES;
   readonly canned = [SAMPLE_QUESTION, 'Compare revenue across regions.', 'What was our revenue this month?', 'Show monthly revenue for the last 12 months.'];
   readonly followUps = ['Break this down by region', 'Show the last 12 months'];
   private task?: Subscription;
@@ -82,7 +87,7 @@ export class AnalyticsPage {
     if (!question || !session || !db || this.pending() || !this.state.can('ask')) return;
     const tenant = this.state.tenant();
     const dialect = this.databaseEngine(db) ?? 'PostgreSQL';
-    const rules = this.state.workspace().records.rules.filter(rule => rule.status === 'Active' && rule.fields?.['table'] === tenant.table).map(rule => rule.name);
+    const rules = this.state.workspace().records.rules.filter(rule => rule.status === 'Active' && (rule.fields?.['database'] ?? 'warehouse') === db && rule.fields?.['table'] === tenant.table).map(rule => rule.name);
     const current = this.conversation();
     const conversation: Conversation = current ?? { id: crypto.randomUUID(), owner: session.email, title: question.length > 45 ? question.slice(0, 45) + '…' : question, saved: false, queries: [] };
     this.question.set('');
@@ -159,6 +164,8 @@ export class AnalyticsPage {
   openName(kind: 'rename' | 'report', query?: Query) {
     this.feedbackQuery.set(query ?? null);
     this.draftName.set(kind === 'rename' ? this.conversation()?.title ?? '' : 'Revenue analysis');
+    this.reportFrequency.set('');
+    this.reportTime.set('');
     this.dialog.set(kind);
   }
   confirmName() {
@@ -168,7 +175,14 @@ export class AnalyticsPage {
     if (this.dialog() === 'rename') this.state.saveConversation({ ...conversation, title: name });
     if (this.dialog() === 'report' && this.state.can('reports')) {
       const query = this.feedbackQuery();
-      this.state.saveRecord('reports', { id: crypto.randomUUID(), name, detail: query?.question ?? '', status: 'Active', meta: 'Unscheduled', fields: { conversation: conversation.id, query: query?.id ?? '', database: query?.database ?? '', owner: conversation.owner } });
+      const frequency = this.state.can('schedule') ? this.reportFrequency() : '';
+      const time = this.state.can('schedule') ? this.reportTime() : '';
+      if (!!frequency !== !!time) return;
+      const fields = { conversation: conversation.id, query: query?.id ?? '', database: query?.database ?? '', owner: conversation.owner };
+      this.state.saveRecord('reports', {
+        id: crypto.randomUUID(), name, detail: query?.question ?? '', status: 'Active', meta: frequency || 'Unscheduled',
+        fields: frequency ? { ...fields, frequency, time, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } : fields,
+      });
       this.state.notify('Report saved');
     }
     this.dialog.set(null);
