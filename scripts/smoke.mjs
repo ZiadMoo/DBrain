@@ -147,7 +147,6 @@ try {
   await button('Simulate evaluation').click();
   await page.getByText('Threshold triggered', { exact: true }).waitFor();
   await closeModal();
-  await open('/insights', 'Insights');
   await open('/history', 'Query History');
 
   await switchRole('analyst');

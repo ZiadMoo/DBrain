@@ -1,6 +1,67 @@
+@if (mode() === 'signin') {
+<div class="login-layout">
+<section class="login-story" aria-label="About Retex">
+  <a class="login-wordmark" routerLink="/signin">
+    <img src="retex-logo.png" alt="" width="66" height="66" />
+    <span><strong>{{ brand.name }}</strong><small>AI Data Platform</small></span>
+  </a>
+  <app-login-illustration />
+  <div class="login-story-copy">
+    <h2>From <em>Natural Language</em><br />to <em>SQL &amp; Answers.</em></h2>
+    <p>Connect your databases, ask in plain English, and unlock<br class="login-copy-break" /> instant, explainable insights with Retex.</p>
+  </div>
+</section>
+<main class="login-main">
+  <div class="login-card">
+    <header>
+      <span class="login-card-logo"><img src="retex-logo.png" alt="Retex" width="44" height="44" /></span>
+      <h1>{{ prefs.t('Welcome Back') }}</h1>
+      <p>{{ prefs.t('Enter your credentials to access your data workspace.') }}</p>
+    </header>
+    <div class="login-providers">
+      <button type="button" class="login-provider" aria-disabled="true"><span class="login-google" aria-hidden="true">G</span>{{ prefs.t('Continue with Google') }}</button>
+      <button type="button" class="login-provider" aria-disabled="true"><app-icon name="KeyRound" [size]="18" />{{ prefs.t('Single Sign-On (SSO)') }}</button>
+    </div>
+    <div class="login-divider">{{ prefs.t('or sign in with email') }}</div>
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate [attr.aria-busy]="busy()">
+      <label for="login-email">{{ prefs.t('Work Email') }}</label>
+      <div class="login-input">
+        <app-icon name="Database" [size]="17" />
+        <input id="login-email" type="email" formControlName="email" placeholder="name@company.com" autocomplete="username" dir="ltr" required />
+      </div>
+      <div class="login-password-label">
+        <label for="login-password">{{ prefs.t('Password') }}</label>
+        <button class="login-link" type="button" aria-disabled="true">{{ prefs.t('Forgot password?') }}</button>
+      </div>
+      <div class="login-input">
+        <app-icon name="LockKeyhole" [size]="17" />
+        <input id="login-password" [type]="showPassword() ? 'text' : 'password'" formControlName="password" placeholder="••••••••••••" autocomplete="current-password" dir="ltr" required minlength="8" />
+        <button class="login-password-toggle" type="button" (click)="showPassword.update(value => !value)" [attr.aria-label]="prefs.t(showPassword() ? 'Hide password' : 'Show password')" [attr.aria-pressed]="showPassword()"><app-icon [name]="showPassword() ? 'EyeOff' : 'Eye'" [size]="19" /></button>
+      </div>
+      <label class="checkbox login-remember"><input type="checkbox" formControlName="remember" />{{ prefs.t('Remember me') }}</label>
+      @if (error()) { <p class="form-error" role="alert">{{ prefs.t(error()) }}</p> }
+      <button class="login-submit" type="submit" [disabled]="busy()">
+        @if (busy()) { <span class="login-spinner" aria-hidden="true"></span>{{ prefs.t('Signing in…') }}
+        } @else { {{ prefs.t('Sign In to Workspace') }}<app-icon name="ArrowRight" [size]="17" /> }
+      </button>
+    </form>
+    <p class="login-request">{{ prefs.t("Don't have an account?") }} <button class="login-link" type="button" aria-disabled="true">{{ prefs.t('Request Access') }}</button></p>
+  </div>
+  <details class="login-demo">
+    <summary>{{ prefs.t('Demo accounts') }}</summary>
+    <div class="actions wrap">
+      <button class="login-link" type="button" (click)="demo('admin')">{{ prefs.t('Company Admin') }}</button>
+      <button class="login-link" type="button" (click)="demo('analyst')">{{ prefs.t('Company User') }}</button>
+      <button class="login-link" type="button" (click)="demo('platform')">{{ prefs.t('Platform Admin') }}</button>
+      <a class="login-link" routerLink="/register">{{ prefs.t('Register company') }}</a>
+    </div>
+  </details>
+</main>
+</div>
+} @else {
 <div class="auth-layout">
   <section class="auth-feature">
-    <a class="brand" routerLink="/signin"><span class="brand-mark"><app-icon name="ChartNoAxesCombined" [size]="20" /></span><strong>{{ brand.name }}</strong></a>
+    <a class="brand" routerLink="/signin"><img class="brand-mark" src="retex-logo.png" width="36" height="36" alt="" /><strong>{{ brand.name }}</strong></a>
     <div class="auth-feature-content">
       <h2>{{ prefs.t('From business question to clear answer.') }}</h2>
       <p>{{ prefs.t('Explore authorized company data and share the analyses your team can act on.') }}</p>
@@ -13,7 +74,7 @@
   <main class="auth-main">
     <div class="auth-tools"><button class="btn" (click)="prefs.language.set(prefs.language() === 'ar' ? 'en' : 'ar')"><app-icon name="Globe2" [size]="16" />{{ prefs.language() === 'ar' ? 'English' : 'العربية' }}</button><button class="icon-btn bordered" (click)="prefs.theme.set(prefs.dark() ? 'light' : 'dark')" [attr.aria-label]="prefs.t('Toggle theme')"><app-icon [name]="prefs.dark() ? 'Sun' : 'Moon'" /></button></div>
     <div class="auth-form">
-      <a class="brand auth-mobile-brand" routerLink="/signin"><span class="brand-mark"><app-icon name="ChartNoAxesCombined" [size]="20" /></span><strong>{{ brand.name }}</strong></a>
+      <a class="brand auth-mobile-brand" routerLink="/signin"><img class="brand-mark" src="retex-logo.png" width="36" height="36" alt="" /><strong>{{ brand.name }}</strong></a>
       <h1>{{ prefs.t(title()) }}</h1>
       @if (mode() === 'registration') {
         @if (state.registration(); as registration) {
@@ -34,17 +95,15 @@
           }
           @if (mode() === 'register' || mode() === 'invite') { <label>{{ prefs.t(mode() === 'register' ? 'Administrator name' : 'Full name') }}<input formControlName="name" autocomplete="name" /></label> }
           @if (mode() !== 'reset') { <label>{{ prefs.t('Work email') }}<input formControlName="email" type="email" autocomplete="email" dir="ltr" placeholder="name@company.demo" /></label> }
-          @if (mode() !== 'forgot') { <label>{{ prefs.t('Password') }}<input formControlName="password" type="password" [attr.autocomplete]="mode() === 'signin' ? 'current-password' : 'new-password'" /></label> }
+          @if (mode() !== 'forgot') { <label>{{ prefs.t('Password') }}<input formControlName="password" type="password" autocomplete="new-password" /></label> }
           @if (mode() === 'reset') { <label>{{ prefs.t('Confirm password') }}<input formControlName="confirm" type="password" autocomplete="new-password" /></label> }
-          @if (mode() === 'signin') { <a class="auth-forgot" routerLink="/forgot">{{ prefs.t('Forgot password?') }}</a> }
+
           @if (error()) { <p class="form-error" role="alert">{{ prefs.t(error()) }}</p> }
-          <button class="btn primary auth-submit" type="submit" [disabled]="busy()">{{ prefs.t(busy() ? 'Please wait…' : mode() === 'signin' ? 'Sign in' : mode() === 'register' ? 'Register company' : mode() === 'invite' ? 'Accept invitation' : mode() === 'forgot' ? 'Prepare reset link' : 'Reset password') }}<app-icon name="ArrowRight" [size]="16" /></button>
+          <button class="btn primary auth-submit" type="submit" [disabled]="busy()">{{ prefs.t(busy() ? 'Please wait…' : mode() === 'register' ? 'Register company' : mode() === 'invite' ? 'Accept invitation' : mode() === 'forgot' ? 'Prepare reset link' : 'Reset password') }}<app-icon name="ArrowRight" [size]="16" /></button>
         </form>
       }
-      @if (mode() === 'signin') {
-        <div class="demo-accounts"><h2>{{ prefs.t('Demo accounts') }}</h2><div class="actions wrap"><button class="btn" (click)="demo('admin')">{{ prefs.t('Company Admin') }}</button><button class="btn" (click)="demo('analyst')">{{ prefs.t('Company User') }}</button><button class="btn" (click)="demo('platform')">{{ prefs.t('Platform Admin') }}</button></div></div>
-        <p class="auth-link">{{ prefs.t('New organization?') }} <a routerLink="/register">{{ prefs.t('Register company') }}</a></p>
-      } @else { <p class="auth-link"><a routerLink="/signin">{{ prefs.t('Back to sign in') }}</a></p> }
+      <p class="auth-link"><a routerLink="/signin">{{ prefs.t('Back to sign in') }}</a></p>
     </div>
   </main>
 </div>
+}

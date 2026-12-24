@@ -21,7 +21,7 @@ export class Preferences {
   private readonly document = inject(DOCUMENT);
   private readonly transloco = inject(TranslocoService);
   readonly language = signal<'en' | 'ar'>(readLocal('language', 'en'));
-  readonly theme = signal<'light' | 'dark' | 'system'>(readLocal('theme', 'system'));
+  readonly theme = signal<'light' | 'dark' | 'system'>(readLocal('theme', 'dark'));
   readonly dark = signal(false);
   readonly notifications = signal(readLocal('preferences.notifications', true));
   constructor() {
@@ -39,6 +39,7 @@ export class Preferences {
       const theme = this.theme();
       const dark = theme === 'dark' || (theme === 'system' && system());
       this.document.documentElement.dataset['theme'] = dark ? 'dark' : 'light';
+      this.document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0B1220' : '#F8FAFC');
       this.dark.set(dark);
       writeLocal('theme', theme);
     });

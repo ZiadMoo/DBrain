@@ -52,7 +52,7 @@ export class RecordsPage {
   readonly frequencies = FREQUENCIES;
   readonly timeZones = TIME_ZONES;
   readonly schemaColumns = schemaColumns;
-  readonly groups = [{ title: 'Analytics permissions', permissions: PERMISSIONS.slice(0, 7) }, { title: 'Reporting permissions', permissions: PERMISSIONS.slice(7) }];
+  readonly groups = [{ title: 'Analytics permissions', permissions: PERMISSIONS.slice(0, 7).filter(permission => permission !== 'insights') }, { title: 'Reporting permissions', permissions: PERMISSIONS.slice(7) }];
   readonly steps = ['Provider', 'Connection details', 'Test connection', 'Discover schema', 'Access', 'Review'];
   readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(96)] }),
@@ -99,7 +99,9 @@ export class RecordsPage {
       status: item?.status ?? (section === 'people' ? 'Invited' : section === 'connections' ? 'Healthy' : 'Active'),
     });
     this.provider.set(item?.detail ?? 'PostgreSQL');
-    this.draftFields.set({ ...(item?.fields ?? {}) });
+    const fields = { ...item?.fields };
+    if (section === 'rules' && item && !fields['database']) fields['database'] = 'warehouse';
+    this.draftFields.set(fields);
     this.selectedPermissions.set(item?.permissions ?? []);
     this.selectedAccess.set(item?.access ?? []);
     this.roleAccess.set(item && section === 'connections' ? this.connectionRoles(item) : []);
@@ -108,10 +110,46 @@ export class RecordsPage {
   field(key: string, value: string) { this.draftFields.update(fields => ({ ...fields, [key]: value })); }
   fieldChange(key: string, value: string) {
     this.field(key, value);
+    if (this.section() === 'rules') {
+      if (key === 'database') this.field('table', '');
+      if (key === 'database' || key === 'table') this.field('column', '');
+    }
     if (this.section() === 'reports' && key === 'conversation') {
       const latest = this.state.conversations().find(item => item.id === value)?.queries.at(-1);
       if (latest) { this.field('query', latest.id); this.field('database', latest.database); }
     }
+  }
+  async uploadRule(event: Event) {
+    if (!(event.target instanceof HTMLInputElement)) return;
+    const input = event.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    input.value = '';
+    if (!/\.(txt|md)$/i.test(file.name) || file.size > 32_768) {
+      this.formError.set('Choose a TXT or Markdown file up to 32 KB.');
+      return;
+    }
+    this.busy.set(true);
+    try {
+      const definition = (await file.text()).trim();
+      if (!definition || definition.includes('\0')) {
+        this.formError.set('Choose a file containing a text definition.');
+        return;
+      }
+      this.form.controls.detail.setValue(definition);
+      this.field('ruleFile', file.name);
+      if (!this.form.controls.name.value.trim()) {
+        this.form.controls.name.setValue(file.name.replace(/\.[^.]+$/, '').slice(0, 96));
+      }
+      this.formError.set('');
+    } catch {
+      this.formError.set('Could not read the business rule file.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+  rulePreview(definition: string) {
+    return definition.length > 140 ? definition.slice(0, 137) + '?' : definition;
   }
   syncRule(item: RecordItem) {
     this.state.api.save(item).pipe(takeUntilDestroyed(this.destroy)).subscribe(saved => {
@@ -124,10 +162,16 @@ export class RecordsPage {
   options(field: Field): { id: string; name: string }[] {
     if (field.key === 'role') return this.roleOptions().filter(role => role.id !== 'administrator');
     if (field.key === 'database' && this.section() !== 'connections') return this.state.connections();
+    if (this.section() === 'rules' && field.key === 'table') {
+      return this.draftFields()['database'] ? this.tables().map(name => ({ id: name, name })) : [];
+    }
+    if (this.section() === 'rules' && field.key === 'column') {
+      return this.columnsFor(this.draftFields()['table'] ?? '').map(({ name }) => ({ id: name, name }));
+    }
     if (field.key === 'conversation') return this.state.conversations().filter(item => item.queries.length).map(item => ({ id: item.id, name: item.title }));
     return (field.options ?? []).map(value => ({ id: value, name: value }));
   }
-  isSelect(field: Field) { return !!field.options || ['role', 'conversation'].includes(field.key) || field.key === 'database' && this.section() !== 'connections'; }
+  isSelect(field: Field) { return this.section() === 'rules' && ['table', 'column'].includes(field.key) || !!field.options || ['role', 'conversation'].includes(field.key) || field.key === 'database' && this.section() !== 'connections'; }
   activeText(item: RecordItem) { return item.status === 'Active' ? 'Pause' : 'Activate'; }
   readonly tables = computed(() => demoTables(this.state.tenant().table));
   connectionKeys(id: string) { return this.tables().flatMap(table => this.tableKeys(id, table)); }
@@ -181,7 +225,24 @@ export class RecordsPage {
     if (section === 'people' && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(detail) || this.sourceRecords().some(item => item.id !== current?.id && item.detail.toLowerCase() === detail.toLowerCase()))) {
       this.formError.set('Enter a valid and unique work email.'); return;
     }
-    if (section === 'reports') fields['owner'] = current?.fields?.['owner'] || this.state.session()?.email || '';
+    if (section === 'rules' && (
+      !this.state.connections().some(item => item.id === fields['database']) ||
+      !this.tables().includes(fields['table']) ||
+      fields['column'] && !this.columnsFor(fields['table']).some(column => column.name === fields['column'])
+    )) {
+      this.formError.set('Select a valid database, table, and optional column.');
+      return;
+    }
+    if (section === 'reports') {
+      fields['owner'] = current?.fields?.['owner'] || this.state.session()?.email || '';
+      if (this.state.can('schedule')) {
+        if (!!fields['frequency'] !== !!fields['time']) {
+          this.formError.set('Choose both a frequency and an execution time.');
+          return;
+        }
+        if (fields['frequency']) fields['timezone'] ||= Intl.DateTimeFormat().resolvedOptions().timeZone;
+      }
+    }
     if (section === 'connections') {
       fields['authorizedRoles'] = this.roleAccess().join(',');
       if (!current) fields['sync'] = new Date().toISOString();
@@ -189,7 +250,7 @@ export class RecordsPage {
     const saved: RecordItem = {
       id: current?.id ?? crypto.randomUUID(), name, detail, status: values.status, fields,
       meta: section === 'people' ? this.roleOptions().find(item => item.id === fields['role'])?.name ?? ''
-        : section === 'roles' ? 'Custom role' : fields['frequency'] || fields['category'] || values.meta || (section === 'reports' ? 'Unscheduled' : ''),
+        : section === 'roles' ? 'Custom role' : section === 'reports' ? fields['frequency'] || 'Unscheduled' : fields['frequency'] || fields['category'] || values.meta,
       ...(section === 'roles' ? { permissions: this.selectedPermissions(), access: this.selectedAccess() } : {}),
     };
     this.persist(saved);
@@ -278,13 +339,8 @@ export class RecordsPage {
     this.state.notify('Simulation completed');
   }
   isHealthy(status: Status) { return ['Active', 'Healthy', 'Approved'].includes(status); }
-  recordFields(item: RecordItem) { return Object.entries(item.fields ?? {}).filter(([key, value]) => !!value && !['query', 'owner', 'authorizedRoles', 'conversation'].includes(key)); }
+  recordFields(item: RecordItem) { return Object.entries(item.fields ?? {}).filter(([key, value]) => !!value && !['query', 'owner', 'authorizedRoles', 'conversation'].includes(key)).map(([key, value]) => [key, key === 'database' ? this.state.connections().find(connection => connection.id === value)?.name ?? value : value]); }
   connectionRoles(item: RecordItem) {
     return this.roleOptions().filter(role => role.access?.includes('*') || role.access?.some(key => key.startsWith(item.id + '.'))).map(role => role.id);
-  }
-  insightRows(item: RecordItem) {
-    const expected = Number(item.fields?.['expected']);
-    const actual = Number(item.fields?.['actual']);
-    return [{ period: 'Baseline', revenue: expected, previous: expected, orders: 0 }, { period: 'Detected', revenue: actual, previous: expected, orders: 0 }];
   }
 }

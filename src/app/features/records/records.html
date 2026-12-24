@@ -2,19 +2,6 @@
   <div class="page-heading"><div><div class="page-eyebrow"><app-icon [name]="config().icon" [size]="16" />{{ prefs.t(section() === 'companies' || section() === 'monitoring' ? 'Platform' : 'Workspace') }}</div><h1>{{ prefs.t(title()) }}</h1><p>{{ prefs.t(config().intro) }}</p></div>
     @if (config().add; as add) { <button class="btn primary" (click)="show('edit')"><app-icon name="Plus" [size]="17" />{{ prefs.t(add) }}</button> }
   </div>
-  @if (section() === 'insights') {
-    <div class="insight-grid">@for (item of sourceRecords(); track item.id) {
-      <article class="surface insight-card">
-        <span class="status warning"><i></i>{{ prefs.t('High severity') }}</span>
-        <h2>{{ prefs.t(item.name) }}</h2><p>{{ prefs.t(item.detail) }}</p>
-        <div class="insight-values"><div><span>{{ prefs.t('Current value') }}</span><strong>{{ prefs.number(+item.fields!['actual']) }}</strong></div><div><span>{{ prefs.t('Expected value') }}</span><strong>{{ prefs.number(+item.fields!['expected']) }}</strong></div><div><span>{{ prefs.t('Deviation') }}</span><strong>−14%</strong></div></div>
-        <app-chart [rows]="insightRows(item)" [initial]="'Bar'" [title]="'Observed vs expected'" [controls]="false" />
-        <p class="muted">{{ prefs.t('Compare order volume and average transaction value to investigate possible drivers.') }}</p>
-        <p class="muted">{{ prefs.t('Detected') }} · {{ prefs.date(item.fields!['detection']) }} · {{ prefs.t(item.meta) }}</p>
-        <a class="btn primary" routerLink="/analytics" [queryParams]="{ask: prefs.t(item.fields!['investigation'])}">{{ prefs.t('Investigate in AI Workspace') }}<app-icon name="ArrowRight" [size]="15" /></a>
-      </article>
-    } @empty { <div class="empty"><app-icon name="Activity" /><h3>{{ prefs.t('No insights yet') }}</h3></div> }</div>
-  } @else {
     @if (section() === 'monitoring') {
       <div class="dashboard-metrics">
         <div class="kpi"><span>{{ prefs.t('API availability') }}</span><strong>99.98%</strong><small>{{ prefs.t('Simulated data') }}</small></div>
@@ -37,7 +24,7 @@
       @for (item of paged(); track item.id) {
         <tr>
           <td><button class="entity" (click)="show('view', item)"><span class="entity-icon"><app-icon [name]="config().icon" [size]="17" /></span><strong>{{ prefs.t(item.name) }}</strong></button></td>
-          <td>{{ prefs.t(item.detail) }}</td><td>{{ prefs.t(section() === 'people' ? roleName(item) : item.meta) }}</td>
+          <td>{{ prefs.t(section() === 'rules' ? rulePreview(item.detail) : item.detail) }}</td><td>{{ prefs.t(section() === 'people' ? roleName(item) : item.meta) }}</td>
           <td><span class="status" [class.success]="isHealthy(item.status)" [class.warning]="!isHealthy(item.status)"><i></i>{{ prefs.t(item.status) }}</span></td>
           @if (section() === 'companies') { <td>{{ item.fields?.['users'] }} / {{ item.fields?.['connections'] }}</td><td>{{ prefs.date(item.fields?.['registered'] ?? '') }}</td> }
           @if (section() === 'connections') { <td>{{ item.fields?.['sync'] ? prefs.date(item.fields!['sync']) : '—' }}</td> }
@@ -47,7 +34,6 @@
       </tbody></table></div>
       <footer class="table-footer"><span>{{ prefs.number(filtered().length) }} {{ prefs.t('records') }}</span><div class="actions"><button class="icon-btn bordered" [disabled]="page() === 0" (click)="page.update(value => value - 1)" [attr.aria-label]="prefs.t('Previous page')"><app-icon name="ChevronLeft" [size]="15" /></button><span>{{ prefs.number(page() + 1) }} / {{ prefs.number(pageCount()) }}</span><button class="icon-btn bordered" [disabled]="page() + 1 >= pageCount()" (click)="page.update(value => value + 1)" [attr.aria-label]="prefs.t('Next page')"><app-icon name="ChevronRight" [size]="15" /></button></div></footer>
     </section>
-  }
 </div>
 
 @if (mode() === 'edit') {
@@ -59,17 +45,34 @@
       }
       @if (!editingConnection() || wizard() === 1) {
         <label>{{ prefs.t('Name') }}<input formControlName="name" required /></label>
-        @if (section() !== 'connections') {
+        @if (section() === 'rules') {
+          <label>{{ prefs.t('Definition') }}<textarea formControlName="detail" rows="4" required></textarea></label>
+          <label>{{ prefs.t('Upload business rule file (.txt or .md)') }}
+            <input type="file" accept=".txt,.md" (change)="uploadRule($event)" />
+          </label>
+          @if (draftFields()['ruleFile']; as file) { <p class="muted">{{ file }}</p> }
+        } @else if (section() !== 'connections') {
           <label>{{ prefs.t(config().detail) }}<input formControlName="detail" [type]="section() === 'people' ? 'email' : 'text'" required /></label>
         } @else if (!editingConnection()) {
           <label>{{ prefs.t('Provider') }}<select formControlName="detail" (change)="changeProvider($any($event.target).value)">@for (item of providers; track item) { <option [value]="item">{{ item }}</option> }</select></label>
         }
         <div class="form-grid">@for (field of fields(); track field.key) {
           <label>{{ prefs.t(field.label) }}
-            @if (isSelect(field)) { <select [ngModel]="draftFields()[field.key] ?? ''" (ngModelChange)="fieldChange(field.key, $event)" [ngModelOptions]="{standalone: true}"><option value="">{{ prefs.t('Select an option') }}</option>@for (option of options(field); track option.id) { <option [value]="option.id">{{ prefs.t(option.name) }}</option> }</select> }
+            @if (isSelect(field)) { <select [disabled]="options(field).length === 0" [ngModel]="draftFields()[field.key] ?? ''" (ngModelChange)="fieldChange(field.key, $event)" [ngModelOptions]="{standalone: true}"><option value="">{{ prefs.t('Select an option') }}</option>@for (option of options(field); track option.id) { <option [value]="option.id">{{ prefs.t(option.name) }}</option> }</select> }
             @else { <input [type]="field.type ?? 'text'" [ngModel]="draftFields()[field.key] ?? ''" (ngModelChange)="fieldChange(field.key, $event)" [ngModelOptions]="{standalone: true}" /> }
           </label>
         }</div>
+        @if (section() === 'reports' && state.can('schedule')) {
+          <div class="form-grid">
+            <label>{{ prefs.t('Frequency') }}
+              <select [ngModel]="draftFields()['frequency'] ?? ''" (ngModelChange)="field('frequency', $event)" [ngModelOptions]="{standalone: true}">
+                <option value="">{{ prefs.t('Unscheduled') }}</option>
+                @for (frequency of frequencies; track frequency) { <option [value]="frequency">{{ prefs.t(frequency) }}</option> }
+              </select>
+            </label>
+            <label>{{ prefs.t('Execution time') }}<input type="time" [ngModel]="draftFields()['time'] ?? ''" (ngModelChange)="field('time', $event)" [ngModelOptions]="{standalone: true}" /></label>
+          </div>
+        }
         @if (editingConnection()) { <label>{{ prefs.t('Demo secret (optional)') }}<input type="password" autocomplete="new-password" [ngModel]="password()" (ngModelChange)="password.set($event)" [ngModelOptions]="{standalone: true}" /></label><p class="muted">{{ prefs.t('Use dummy values for this simulated connection.') }}</p> }
         @if (section() === 'semantic') { <label>{{ prefs.t('Type') }}<select formControlName="meta">@for (item of ['Metric', 'Dimension', 'Term', 'Restriction']; track item) { <option [value]="item">{{ prefs.t(item) }}</option> }</select></label> }
       }

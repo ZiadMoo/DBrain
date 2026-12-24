@@ -32,7 +32,7 @@
           <article class="turn">
             <div class="question-row"><div class="question-bubble" dir="auto">{{ prefs.t(query.question) }}</div><span class="avatar question-avatar">{{ state.session()?.name?.slice(0, 1) }}</span></div>
             @if (state.can('answers')) {
-              <div class="answer-head"><span class="assistant-mark"><app-icon name="Sparkles" [size]="16" /></span><strong>MyAnalyticsAI</strong><span class="answer-time">{{ prefs.date(query.timestamp) }}</span></div>
+              <div class="answer-head"><span class="assistant-mark"><app-icon name="Sparkles" [size]="16" /></span><strong>{{ brand.name }}</strong><span class="answer-time">{{ prefs.date(query.timestamp) }}</span></div>
               <div class="answer-content">
                 <p class="answer-text" dir="auto">{{ query.answer }}</p>
                 @if (query.rows.length) {
@@ -157,6 +157,22 @@
     <app-modal [title]="prefs.t('Rename conversation')" (closed)="dialog.set(null)"><form (ngSubmit)="confirmName()"><label>{{ prefs.t('Name') }}<input name="title" [ngModel]="draftName()" (ngModelChange)="draftName.set($event)" required maxlength="96" /></label><div class="form-actions"><button class="btn primary" type="submit" [disabled]="!draftName().trim()">{{ prefs.t('Save') }}</button></div></form></app-modal>
   }
   @case ('report') {
-    <app-modal [title]="prefs.t('Save as report')" (closed)="dialog.set(null)"><form (ngSubmit)="confirmName()"><label>{{ prefs.t('Report title') }}<input name="title" [ngModel]="draftName()" (ngModelChange)="draftName.set($event)" required maxlength="96" /></label><div class="form-actions"><button class="btn primary" type="submit" [disabled]="!draftName().trim()">{{ prefs.t('Save') }}</button></div></form></app-modal>
+    <app-modal [title]="prefs.t('Save as report')" (closed)="dialog.set(null)">
+      <form (ngSubmit)="confirmName()">
+        <label>{{ prefs.t('Report title') }}<input name="title" [ngModel]="draftName()" (ngModelChange)="draftName.set($event)" required maxlength="96" /></label>
+        @if (state.can('schedule')) {
+          <div class="form-grid">
+            <label>{{ prefs.t('Frequency') }}
+              <select name="frequency" [ngModel]="reportFrequency()" (ngModelChange)="reportFrequency.set($event)" [required]="!!reportTime()">
+                <option value="">{{ prefs.t('Unscheduled') }}</option>
+                @for (frequency of reportFrequencies; track frequency) { <option [value]="frequency">{{ prefs.t(frequency) }}</option> }
+              </select>
+            </label>
+            <label>{{ prefs.t('Execution time') }}<input type="time" name="time" [ngModel]="reportTime()" (ngModelChange)="reportTime.set($event)" [required]="!!reportFrequency()" /></label>
+          </div>
+        }
+        <div class="form-actions"><button class="btn primary" type="submit" [disabled]="!draftName().trim() || !!reportFrequency() !== !!reportTime()">{{ prefs.t('Save') }}</button></div>
+      </form>
+    </app-modal>
   }
 }

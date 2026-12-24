@@ -39,7 +39,6 @@ export class Shell {
   readonly notifications = computed(() => this.state.session()?.role === 'platform'
     ? [{ id: 'platform-incident', title: 'Warehouse synchronization delay', detail: 'An archive connection is under investigation.', route: '/monitoring' }]
     : [
-      ...(this.state.can('insights') ? this.state.workspace().records.insights.slice(0, 3).map(item => ({ id: item.id, title: item.name, detail: item.detail, route: '/insights' })) : []),
       ...(this.state.can('reports') ? this.state.workspace().records.reports
         .filter(item => this.state.session()?.role === 'admin' || item.fields?.['owner'] === this.state.session()?.email).slice(0, 3)
         .map(item => ({ id: item.id + (item.fields?.['lastSimulation'] ?? ''), title: item.fields?.['lastSimulation'] ? 'Report simulation completed' : 'Report simulation available', detail: item.name, route: '/reports' })) : []),
