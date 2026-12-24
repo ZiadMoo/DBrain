@@ -1,0 +1,62 @@
+﻿.workspace-home .conversation-heading {
+  min-height: 58px;
+  margin: 10px clamp(10px, 2vw, 28px) 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.workspace-home .timeline-inner { max-width: 1450px; padding: 18px clamp(10px, 2vw, 28px) 24px; }
+.workspace-home .answer-content { margin-inline-start: 0; }
+.workspace-home :is(.question-bubble, .answer-text) { font-size: 16px; }
+.workspace-home .answer-text { margin-inline-start: 35px; color: var(--fg); }
+.workspace-home .result-card {
+  min-width: 0;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--surface), var(--bg) 16%), var(--surface));
+}
+.workspace-home .chart-canvas { height: clamp(215px, 32vh, 380px); }
+.workspace-home .chart-canvas.chart-large { height: min(60vh, 560px); }
+.workspace-home .chart-toolbar { flex-wrap: wrap; }
+.chart-segmented { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 7px; }
+.chart-segmented .btn { border: 0; background: transparent; padding: 4px 7px; min-height: 25px; }
+.chart-segmented .btn.selected { background: var(--accent-soft); }
+.workspace-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-inline-start: auto; }
+.workspace-tools .btn { min-height: 27px; font-size: 11px; padding: 4px 7px; }
+.workspace-home .result-tabs { flex-wrap: wrap; row-gap: 3px; padding-block: 4px; }
+.workspace-home .composer-area { border: 0; padding-block: 6px 10px; }
+.workspace-home .composer-inner { max-width: 650px; }
+.workspace-home .composer { box-shadow: var(--overlay-shadow); }
+:root[data-theme='dark'] .topbar {
+  background: linear-gradient(110deg, #16223A, #111D33);
+}
+:root[data-theme='dark'] .workspace-home {
+  --surface: var(--workspace-navy);
+}
+:root[data-theme='dark'] .workspace-home :is(.conversation-heading, .result-card) {
+  background: var(--surface);
+  border-color: #293A56;
+}
+.workspace-home .kpi-row .kpi {
+  --muted: #AAB9CD;
+  --dim: #95A8C0;
+  --green: #65DCA5;
+  color: #F1F5FC;
+  background: var(--workspace-navy);
+  border-color: #293A56;
+}
+:root[data-theme='light'] .workspace-home .kpi-row .kpi {
+  --muted: #475569;
+  --dim: #52647C;
+  --green: #087C5C;
+  color: #0B1220;
+  background: #FFFFFF;
+  border-color: #D8E2F0;
+}
+:root[data-theme='dark'] .workspace-home .composer {
+  background: linear-gradient(105deg, #192942, #1C2A44);
+  border-color: #344965;
+}
+:root[data-theme='dark'] .workspace-home :is(.workspace-tools .btn, .database-chip) {
+  background: #233450;
+  border-color: #344965;
+}

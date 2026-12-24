@@ -18,6 +18,12 @@ export function download(content: BlobPart, name: string, type: string) {
   link.href = url; link.download = name; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+export function downloadResultsCsv(results: ResultRow[], keys = columns.map(column => column.key)) {
+  const rows = results.map(row => keys.map(key => row[key]));
+  const csv = [keys, ...rows].map(row => row.map(cell => '"' + String(cell).replaceAll('"', '""') + '"').join(',')).join('\r\n');
+  download(csv, 'analytics.csv', 'text/csv;charset=utf-8');
+}
+
 @Component({
   selector: 'app-results-table', imports: [FormsModule, Icon, Modal, MatTableModule], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="table-tools">
@@ -117,8 +123,7 @@ export class ResultsTable {
         download(await workbook.xlsx.writeBuffer() as ArrayBuffer, 'analytics.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       } catch { this.state.notify('Export failed'); }
     } else {
-      const csv = [keys, ...rows].map(row => row.map(cell => '"' + String(cell).replaceAll('"', '""') + '"').join(',')).join('\r\n');
-      download(csv, 'analytics.csv', 'text/csv;charset=utf-8');
+      downloadResultsCsv(this.filtered(), keys);
     }
   }
 }
