@@ -1,4 +1,4 @@
-<div class="analytics-layout" [class.has-details]="panel() && state.can('details') && latest()" [style.--details-width.px]="panelWidth()">
+<div class="analytics-layout workspace-home" [class.has-details]="panel() && state.can('details') && latest()" [style.--details-width.px]="panelWidth()">
   <section class="conversation-pane">
     <div class="conversation-heading">
       <div class="heading-icon"><app-icon name="Sparkles" [size]="21" /></div>
@@ -11,7 +11,7 @@
             <button class="menu-item danger-text" (click)="dialog.set('delete')">{{ prefs.t('Delete conversation') }}</button>
           </div></details>
         }
-        @if (state.can('details') && latest()) { <button class="icon-btn bordered panel-toggle" [class.selected]="panel()" (click)="panel.update(value => !value)" [attr.aria-label]="prefs.t('Toggle query details')" [title]="prefs.t('Toggle query details')"><app-icon name="PanelRight" [size]="17" /></button> }
+        @if (state.can('details') && latest()) { <button class="icon-btn bordered panel-toggle" [class.selected]="panel()" (click)="panel.update(value => !value)" aria-controls="generated-query-sidebar" [attr.aria-expanded]="panel()" [attr.aria-label]="prefs.t('Toggle query details')" [title]="prefs.t('Toggle query details')"><app-icon name="PanelRight" [size]="17" /></button> }
       </div>
     </div>
 
@@ -29,16 +29,16 @@
           </div>
         }
         @for (query of conversation()?.queries ?? []; track query.id) {
-          <article class="turn">
+          <article class="turn" [attr.data-query-id]="query.id">
             <div class="question-row"><div class="question-bubble" dir="auto">{{ prefs.t(query.question) }}</div><span class="avatar question-avatar">{{ state.session()?.name?.slice(0, 1) }}</span></div>
             @if (state.can('answers')) {
               <div class="answer-head"><span class="assistant-mark"><app-icon name="Sparkles" [size]="16" /></span><strong>{{ brand.name }}</strong><span class="answer-time">{{ prefs.date(query.timestamp) }}</span></div>
+              <p class="answer-text" dir="auto">{{ query.answer }}</p>
               <div class="answer-content">
-                <p class="answer-text" dir="auto">{{ query.answer }}</p>
                 @if (query.rows.length) {
                   @let stats = totals(query.rows);
                   <div class="kpi-row">
-                    <div class="kpi"><span>{{ prefs.t('Net revenue') }}</span><strong>{{ formatted(stats.revenue) }}</strong><small class="positive"><app-icon name="ArrowUpRight" [size]="13" />{{ prefs.number(stats.growth, 1) }}% {{ prefs.t('vs prior period') }}</small></div>
+                    <div class="kpi"><span>{{ prefs.t('Net revenue') }}</span><strong>{{ formatted(stats.revenue) }}</strong><small [class.positive]="stats.growth > 0"><app-icon name="ArrowUpRight" [size]="13" />{{ prefs.number(stats.growth, 1) }}% {{ prefs.t('vs prior period') }}</small></div>
                     <div class="kpi"><span>{{ prefs.t('Transactions') }}</span><strong>{{ prefs.number(stats.orders) }}</strong><small>{{ prefs.t('Posted transactions') }}</small></div>
                     <div class="kpi"><span>{{ prefs.t('Avg. transaction') }}</span><strong>{{ formatted(stats.average, false) }}</strong><small>{{ prefs.t('Net revenue per transaction') }}</small></div>
                   </div>
@@ -46,13 +46,23 @@
                     <div class="result-tabs" role="group" [attr.aria-label]="prefs.t('Result view')">
                       <button [class.active]="resultTabs()[query.id] !== 'Data table'" (click)="changeResult(query.id, 'Visualization')"><app-icon name="ChartNoAxesCombined" [size]="15" />{{ prefs.t('Visualization') }}</button>
                       <button [class.active]="resultTabs()[query.id] === 'Data table'" (click)="changeResult(query.id, 'Data table')"><app-icon name="Table2" [size]="15" />{{ prefs.t('Data table') }}</button>
-                      <span class="row-count">{{ prefs.number(query.rows.length) }} {{ prefs.t('rows') }}</span>
+                      <div class="workspace-tools">
+                        @if (state.can('export')) {
+                          <button class="btn" (click)="downloadCsv(query)"><app-icon name="Download" [size]="14" />{{ prefs.t('Download CSV') }}</button>
+                          @if (state.can('sql') && selectedTable(query)) {
+                            <button class="btn" (click)="downloadSql(query)"><app-icon name="Download" [size]="14" />{{ prefs.t('Export SQL') }}</button>
+                          }
+                        }
+                      </div>
                     </div>
                     @if (resultTabs()[query.id] === 'Data table') { <app-results-table [rows]="query.rows" /> }
-                    @else { <app-chart [rows]="query.rows" [title]="query.breakdown ? 'Revenue by region' : 'Revenue trend'" [subtitle]="query.breakdown ? 'Net revenue by sales territory' : 'Net revenue and prior period'" [initial]="query.breakdown ? 'Bar' : 'Area'" [breakdown]="!!query.breakdown" [exportable]="state.can('export')" /> }
+                    @else { <app-chart [rows]="query.rows" [title]="query.breakdown ? 'Revenue by region' : 'Revenue trend'" [subtitle]="query.breakdown ? 'Net revenue by sales territory' : 'Net revenue and prior period'" [initial]="query.breakdown ? 'Bar' : 'Area'" [breakdown]="!!query.breakdown" [exportable]="state.can('export')" [workspaceControls]="true" /> }
                   </div>
-                  <div class="result-insight"><app-icon name="Zap" [size]="17" /><div><strong>{{ prefs.t('Period comparison') }}</strong><p>{{ prefs.t('Prior-period net revenue') }} {{ formatted(stats.prior) }} · {{ prefs.t('Current-period net revenue') }} {{ formatted(stats.revenue) }}</p></div></div>
                 }
+              </div>
+            }
+            @if (state.can('answers')) {
+              <div class="answer-content">
                 <div class="feedback-bar">
                   <button class="icon-btn" [class.selected]="query.feedback?.vote === 'up'" (click)="feedback(query, 'up')" [attr.aria-label]="prefs.t('Helpful answer')" [title]="prefs.t('Helpful answer')"><app-icon name="ThumbsUp" [size]="15" /></button>
                   <button class="icon-btn" [class.selected]="query.feedback?.vote === 'down'" (click)="feedback(query, 'down')" [attr.aria-label]="prefs.t('Unhelpful answer')" [title]="prefs.t('Unhelpful answer')"><app-icon name="ThumbsDown" [size]="15" /></button>
@@ -89,16 +99,19 @@
 
   @if (panel() && state.can('details')) {
     @if (latest(); as query) {
-      <aside class="query-panel" [attr.aria-label]="prefs.t('Query Details')">
+      <aside id="generated-query-sidebar" class="query-panel" aria-labelledby="generated-query-title">
         <button class="panel-resizer" (pointerdown)="resize($event)" [attr.aria-label]="prefs.t('Resize query details')"></button>
-        <header><span class="panel-icon"><app-icon name="PanelRight" [size]="17" /></span><h2>{{ prefs.t('Query Details') }}</h2><button class="icon-btn" (click)="panel.set(false)" [attr.aria-label]="prefs.t('Close')"><app-icon name="X" [size]="17" /></button></header>
+        <header><span class="panel-icon"><app-icon name="PanelRight" [size]="17" /></span><h2 id="generated-query-title">{{ prefs.t('Generated SQL & Lineage') }}</h2><button class="icon-btn" (click)="panel.set(false)" [attr.aria-label]="prefs.t('Close')"><app-icon name="X" [size]="17" /></button></header>
         <div class="panel-tabs" role="group" [attr.aria-label]="prefs.t('Query detail view')">
-          <button [class.active]="tab() === 'Details'" (click)="tab.set('Details')">{{ prefs.t('Details') }}</button>
-          <button *appPermit="'sql'" [class.active]="tab() === 'SQL'" (click)="tab.set('SQL')">SQL</button>
-          <button *appPermit="'lineage'" [class.active]="tab() === 'Lineage'" (click)="tab.set('Lineage')">{{ prefs.t('Lineage') }}</button>
+          <button [class.active]="activeTab() === 'Details'" (click)="tab.set('Details')">{{ prefs.t('Details') }}</button>
+          <button *appPermit="'sql'" [class.active]="activeTab() === 'SQL'" (click)="tab.set('SQL')">SQL</button>
+          <button *appPermit="'lineage'" [class.active]="activeTab() === 'Lineage'" (click)="tab.set('Lineage')">{{ prefs.t('Lineage') }}</button>
+          @if (query.rows.length && state.can('answers')) {
+            <button (click)="showRows(query.id)">{{ prefs.t('Rows') }} ({{ prefs.number(query.rows.length) }})</button>
+          }
         </div>
         <div class="panel-body">
-          @if (tab() === 'Details') {
+          @if (activeTab() === 'Details') {
             <section class="panel-section"><h3>{{ prefs.t('Execution') }}</h3><dl>
               <div><dt>{{ prefs.t('Status') }}</dt><dd><span class="status" [class.success]="query.status === 'Success'" [class.warning]="query.status !== 'Success'"><i></i>{{ prefs.t(query.status) }}</span></dd></div>
               <div><dt>{{ prefs.t('Execution time') }}</dt><dd>{{ prefs.number(query.duration / 1000, 2) }} s</dd></div>
@@ -115,14 +128,14 @@
               @if (state.can('sql')) { <button class="btn panel-link" (click)="tab.set('SQL')"><app-icon name="Code" [size]="16" />{{ prefs.t('View generated SQL') }}<app-icon name="ArrowRight" [size]="14" /></button> }
             }
           }
-          @if (tab() === 'SQL' && state.can('sql')) {
+          @if (activeTab() === 'SQL' && state.can('sql')) {
             @if (query.sql && selectedTable(query)) {
               <app-sql [sql]="query.sql" />
               <p class="muted">{{ prefs.t('Validated read-only query') }}</p>
               <button class="btn" (click)="dialog.set('sql')"><app-icon name="Expand" [size]="15" />{{ prefs.t('Expand SQL') }}</button>
             } @else { <p class="muted">{{ prefs.t('SQL is unavailable for this query.') }}</p> }
           }
-          @if (tab() === 'Lineage' && state.can('lineage')) {
+          @if (activeTab() === 'Lineage' && state.can('lineage')) {
             @if (selectedTable(query); as table) {
               @defer (on immediate) { <app-graph [table]="table" [lineage]="true" [source]="databaseName(query.database)" [allowedColumns]="state.visibleColumns(query.database).map(columnName)" [breakdown]="!!query.breakdown" /> }
               @placeholder { <div class="skeleton"></div> }

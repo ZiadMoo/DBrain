@@ -39,7 +39,7 @@ export class Preferences {
       const theme = this.theme();
       const dark = theme === 'dark' || (theme === 'system' && system());
       this.document.documentElement.dataset['theme'] = dark ? 'dark' : 'light';
-      this.document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0B1220' : '#F8FAFC');
+      this.document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0C1421' : '#F8FAFC');
       this.dark.set(dark);
       writeLocal('theme', theme);
     });

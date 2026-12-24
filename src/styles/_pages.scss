@@ -82,6 +82,13 @@ td .cell:hover, .table-link:hover { color: var(--accent-ink); text-decoration: u
 .auth-feature { display: flex; flex-direction: column; position: sticky; inset-block-start: 0; height: 100dvh; padding: 26px 35px; background: var(--forest); color: var(--forest-text); }
 .auth-feature .brand { color: inherit; }
 .dashboard-metrics .kpi:first-child, .kpi-row .kpi:first-child { --muted: var(--forest-muted); --dim: var(--forest-muted); --green: var(--secondary); color: var(--forest-text); background: var(--forest); border-color: var(--forest-border); }
+:root[data-theme='light'] .workspace-overview .dashboard-metrics .kpi:first-child {
+  --muted: #475569;
+  --dim: #52647C;
+  color: var(--fg);
+  background: var(--surface);
+  border-color: var(--border);
+}
 .dashboard-metrics .kpi, .kpi-row .kpi { border-radius: var(--radius-card); }
 .auth-feature-content { width: min(465px, 100%); margin: auto; padding-block-end: 25px; }
 .auth-feature-content h2 { font-size: clamp(29px, 5vw, 52px); line-height: 1.13; letter-spacing: -1.7px; }

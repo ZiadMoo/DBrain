@@ -8,7 +8,7 @@ import { Icon } from '../../shared/icon';
 
 @Component({
   imports: [FormsModule, RouterLink, Icon, Chart], changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<div class="page"><div class="page-heading"><div><div class="page-eyebrow"><app-icon name="LayoutDashboard" [size]="16" />{{ prefs.t(platform() ? 'Platform' : 'Workspace') }}</div>
+  template: `<div class="page" [class.workspace-overview]="!platform()"><div class="page-heading"><div><div class="page-eyebrow"><app-icon name="LayoutDashboard" [size]="16" />{{ prefs.t(platform() ? 'Platform' : 'Workspace') }}</div>
     <h1>{{ prefs.t(platform() ? 'Platform Overview' : 'Workspace Overview') }}</h1><p>{{ prefs.t(platform() ? 'Simulated usage, registration, and service health across organizations.' : 'Monitor adoption, data sources, and analytics activity in your workspace.') }}</p></div>
     <div class="actions"><label class="inline-label">{{ prefs.t('Date range') }}<select [ngModel]="range()" (ngModelChange)="range.set(+$event)"><option value="3">{{ prefs.t('Last 3 months') }}</option><option value="6">{{ prefs.t('Last 6 months') }}</option><option value="12">{{ prefs.t('Last 12 months') }}</option></select></label></div></div>
     <div class="dashboard-metrics">@for (item of metrics(); track item.label) { <div class="kpi"><span>{{ prefs.t(item.label) }}</span><strong>{{ item.value }}</strong><small>{{ prefs.t('Simulated data') }}</small></div> }</div>

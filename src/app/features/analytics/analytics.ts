@@ -13,7 +13,7 @@ import { Graph } from '../../shared/graph';
 import { Icon } from '../../shared/icon';
 import { Modal } from '../../shared/modal';
 import { Permit } from '../../shared/permission';
-import { ResultsTable } from '../../shared/results-table';
+import { download, downloadResultsCsv, ResultsTable } from '../../shared/results-table';
 import { SqlViewer } from '../../shared/sql';
 
 @Component({
@@ -40,7 +40,11 @@ export class AnalyticsPage {
   readonly pending = signal<{ question: string; stage: string; preview?: string } | null>(null);
   readonly panel = signal(typeof window === 'undefined' || window.innerWidth > 995);
   readonly panelWidth = signal(302);
-  readonly tab = signal<'Details' | 'SQL' | 'Lineage'>('Details');
+  readonly tab = signal<'Details' | 'SQL' | 'Lineage'>('SQL');
+  readonly activeTab = computed(() => {
+    const tab = this.tab();
+    return tab === 'SQL' && !this.state.can('sql') || tab === 'Lineage' && !this.state.can('lineage') ? 'Details' : tab;
+  });
   readonly resultTabs = signal<Record<string, 'Visualization' | 'Data table'>>({});
   readonly picked = signal<string | null>(null);
   readonly latest = computed(() => this.conversation()?.queries.find(query => query.id === this.picked()) ?? this.conversation()?.queries.at(-1));
@@ -134,12 +138,25 @@ export class AnalyticsPage {
     });
   }
   formatted(value: number, compact = true) { return money(value, this.prefs.language(), compact); }
-  totals = totals;
+  downloadCsv(query: Query) {
+    if (this.state.can('export') && this.state.can('answers')) downloadResultsCsv(query.rows);
+  }
+  downloadSql(query: Query) {
+    if (this.state.can('export') && this.state.can('sql') && this.selectedTable(query)) {
+      download(query.sql, 'analytics.sql', 'text/plain;charset=utf-8');
+    }
+  }
+  readonly totals = totals;
   readonly columnName = (column: { name: string }) => column.name;
   view(query: Query) { this.picked.set(query.id); this.panel.set(true); this.tab.set('Details'); }
   selectedTable(query: Query) {
     const connection = this.state.connections().some(item => item.id === query.database);
     return connection && query.sql ? this.state.tenant().table : '';
+  }
+  showRows(id: string) {
+    this.changeResult(id, 'Data table');
+    if (matchMedia('(max-width: 995px)').matches) this.panel.set(false);
+    this.timeline()?.nativeElement.querySelector(`[data-query-id="${CSS.escape(id)}"] .result-card`)?.scrollIntoView({ block: 'nearest' });
   }
   changeResult(id: string, view: 'Visualization' | 'Data table') { this.resultTabs.update(tabs => ({ ...tabs, [id]: view })); }
   databaseEngine(id: string) { return this.state.connections().find(item => item.id === id)?.detail; }
@@ -193,6 +210,7 @@ export class AnalyticsPage {
     this.dialog.set(null);
     void this.router.navigate(['/analytics'], { queryParams: { new: '1' } });
   }
+
   resize(event: PointerEvent) {
     const element = event.currentTarget as HTMLElement;
     const start = event.clientX;

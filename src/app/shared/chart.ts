@@ -19,9 +19,16 @@ type ChartType = 'Area' | 'Line' | 'Bar' | 'Horizontal bar' | 'Stacked bar' | 'D
       <div class="chart-toolbar">
         <div><h3>{{ prefs.t(title()) }}</h3><p>{{ prefs.t(subtitle()) }}</p></div>
         <div class="actions">
+          @if (workspaceControls()) {
+            <div class="chart-segmented" role="group" [attr.aria-label]="prefs.t('Chart type')">
+              @for (option of workspaceTypes; track option) {
+                <button class="btn" [class.selected]="type() === option" [attr.aria-pressed]="type() === option" (click)="type.set(option)">{{ prefs.t(option) }}</button>
+              }
+            </div>
+          } @else {
           <select class="small-select" [attr.aria-label]="prefs.t('Chart type')" [ngModel]="type()" (ngModelChange)="type.set($event)">
             @for (option of options(); track option) { <option [value]="option">{{ prefs.t(option) }}</option> }
-          </select>
+          </select> }
           <button class="icon-btn bordered" (click)="expanded.set(true)" [attr.aria-label]="prefs.t('Expand chart')" [title]="prefs.t('Expand chart')"><app-icon name="Expand" [size]="15" /></button>
           @if (exportable()) { <button class="icon-btn bordered" (click)="exportImage()" [attr.aria-label]="prefs.t('Download chart')" [title]="prefs.t('Download chart')"><app-icon name="Download" [size]="15" /></button> }
         </div>
@@ -38,6 +45,8 @@ export class Chart {
   readonly initial = input<ChartType>('Area');
   readonly breakdown = input(false);
   readonly controls = input(true);
+  readonly workspaceControls = input(false);
+  readonly workspaceTypes: ChartType[] = ['Line', 'Area', 'Bar'];
   readonly exportable = input(false);
   readonly large = input(false);
   readonly currency = input(true);

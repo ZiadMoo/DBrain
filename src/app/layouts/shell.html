@@ -1,8 +1,9 @@
 <div class="shell min-w-0" [class.compact]="compact()" [class.mobile-open]="mobile()">
   @if (mobile()) { <button class="scrim" (click)="mobile.set(false)" [attr.aria-label]="prefs.t('Close navigation')"></button> }
-  <aside class="sidebar" [attr.aria-label]="prefs.t('Main navigation')">
+  <aside id="workspace-sidebar" class="sidebar" [attr.aria-label]="prefs.t('Main navigation')">
     <div class="brand-row"><a class="brand" routerLink="/" [attr.aria-label]="brand.name"><img class="brand-mark" src="retex-logo.png" width="36" height="36" alt="" /><strong>{{ brand.name }}</strong></a>
-      <button class="icon-btn collapse" (click)="toggle()" [matTooltip]="prefs.t('Toggle sidebar')" [attr.aria-label]="prefs.t('Toggle sidebar')"><app-icon name="PanelLeftClose" [size]="16" /></button>
+      <button class="icon-btn mobile-close" type="button" (click)="mobile.set(false)" aria-controls="workspace-sidebar" [attr.aria-label]="prefs.t('Close sidebar')"><app-icon name="X" [size]="18" /></button>
+      <button class="icon-btn bordered sidebar-close" type="button" aria-controls="workspace-sidebar" (click)="toggle()" [matTooltip]="prefs.t('Close sidebar')" [attr.aria-label]="prefs.t('Close sidebar')"><app-icon name="PanelLeftClose" [size]="16" /></button>
     </div>
     <button class="workspace-select" (click)="open('workspace')" [matTooltip]="compact() ? state.tenant().name : ''">
       <span class="workspace-mark">{{ state.session()?.role === 'platform' ? 'PA' : state.tenant().initials }}</span>
@@ -41,7 +42,7 @@
   </aside>
   <div class="main-frame">
     <header class="topbar">
-      <div class="top-left"><button class="icon-btn mobile-menu" (click)="mobile.set(true)" [attr.aria-label]="prefs.t('Open navigation')"><app-icon name="Menu" /></button><button class="icon-btn compact-open" (click)="toggle()" [attr.aria-label]="prefs.t('Toggle sidebar')"><app-icon name="PanelLeftClose" /></button>
+      <div class="top-left"><button class="icon-btn mobile-menu" (click)="mobile.set(true)" aria-controls="workspace-sidebar" [attr.aria-expanded]="mobile()" [attr.aria-label]="prefs.t('Open navigation')"><app-icon name="Menu" /></button><button class="icon-btn bordered compact-open" type="button" (click)="toggle()" aria-controls="workspace-sidebar" [attr.aria-expanded]="!compact()" [attr.aria-label]="prefs.t('Open sidebar')" [matTooltip]="prefs.t('Open sidebar')"><app-icon name="Menu" /></button>
         <div class="breadcrumbs"><span>{{ prefs.t(current()?.group ?? 'Workspace') }}</span><app-icon name="ChevronRight" [size]="13" /><strong>{{ prefs.t(current()?.label ?? 'AI Workspace') }}</strong></div>
       </div>
       <div class="top-actions shrink-0">

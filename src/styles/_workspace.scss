@@ -26,8 +26,8 @@
   --strong-border: var(--forest-border);
   --hover: var(--forest-hover);
   --accent-ink: var(--secondary);
-  --accent-soft: #1C3565;
-  --accent-border: #35558D;
+  --accent-soft: #213450;
+  --accent-border: #365473;
   --focus: var(--secondary);
   background: var(--forest);
 }
@@ -56,12 +56,8 @@
 .sidebar-footer { border-block-start: 1px solid var(--border); padding-block: 6px 10px; }
 .user-row { padding: 6px 4px; margin-block-start: 4px; min-height: 45px; }
 .avatar { display: inline-grid; place-items: center; width: 31px; height: 31px; flex: 0 0 31px; border: 1px solid var(--accent-border); border-radius: 50%; color: var(--accent-ink); background: var(--accent-soft); font-size: 10px; font-weight: 750; }
-.compact { --sidebar-width: 65px; }
-.compact .sidebar { padding-inline: 10px; align-items: stretch; }
-.compact .sidebar .brand strong, .compact .sidebar .collapse, .compact .sidebar .workspace-label, .compact .sidebar .workspace-chevron, .compact .sidebar .new-conversation span, .compact .sidebar .nav-link span, .compact .sidebar .nav-heading { display: none; }
-.compact .sidebar .brand-row, .compact .sidebar .nav-link, .compact .sidebar .new-conversation, .compact .sidebar .workspace-select, .compact .sidebar .user-row { justify-content: center; padding-inline: 0; }
-.compact .sidebar .workspace-select { border-color: transparent; }
-.compact .sidebar .nav-group { border-block-end: 1px solid var(--border); padding-block-end: 7px; }
+.shell.compact { grid-template-columns: minmax(0, 1fr); }
+.shell.compact .sidebar { display: none; }
 .main-frame { min-width: 0; }
 .topbar { position: sticky; inset-block-start: 0; z-index: 10; height: var(--top); display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-inline: 22px; background: var(--surface); border-block-end: 1px solid var(--border); }
 .top-left, .top-actions, .breadcrumbs { min-width: 0; display: flex; align-items: center; gap: 9px; }
@@ -74,7 +70,7 @@ kbd { display: inline-flex; color: var(--dim); background: var(--surface); borde
 .top-divider { height: 21px; width: 1px; background: var(--border); margin-inline: 2px; }
 .notification-button { position: relative; }
 .notification-button i { position: absolute; width: 7px; height: 7px; border: 1px solid var(--surface); border-radius: 50%; background: var(--accent); inset-block-start: 5px; inset-inline-end: 5px; }
-.mobile-menu, .compact-open, .scrim { display: none; }
+.mobile-menu, .mobile-close, .compact-open, .scrim { display: none; }
 .compact .compact-open { display: inline-flex; }
 .command-results { display: grid; margin-block: 10px; max-height: 45vh; overflow: auto; }
 .command-results a { display: flex; align-items: center; gap: 10px; border-radius: 6px; padding: 10px 8px; color: var(--muted); }
@@ -209,16 +205,12 @@ kbd { display: inline-flex; color: var(--dim); background: var(--surface); borde
 }
 @media (max-width: 760px) {
   .shell, .shell.compact { display: block; }
-  .sidebar, .compact .sidebar { transform: translateX(-105%); transition: transform .2s; position: fixed; inset-block: 0; inset-inline-start: 0; width: 236px; }
+  .sidebar, .shell.compact .sidebar { display: flex; visibility: hidden; transform: translateX(-105%); transition: transform .2s; position: fixed; inset-block: 0; inset-inline-start: 0; width: 236px; }
   [dir='rtl'] .sidebar { transform: translateX(105%); }
-  .shell.mobile-open .sidebar { transform: none; z-index: 22; }
+  .shell.mobile-open .sidebar { visibility: visible; transform: none; z-index: 22; }
   .mobile-open .scrim { display: block; position: fixed; z-index: 20; inset: 0; border: 0; background: var(--scrim-color); }
-  .mobile-menu { display: inline-flex; }
-  .collapse, .compact .compact-open { display: none; }
-  .compact .sidebar .brand strong, .compact .sidebar .new-conversation span, .compact .sidebar .nav-link span { display: inline; }
-  .compact .sidebar .workspace-label { display: grid; }
-  .compact .sidebar .workspace-chevron, .compact .sidebar .nav-heading { display: flex; }
-  .compact .sidebar .brand-row, .compact .sidebar .nav-link, .compact .sidebar .new-conversation, .compact .sidebar .workspace-select, .compact .sidebar .user-row { justify-content: flex-start; padding-inline: 8px; }
+  .mobile-menu, .mobile-close { display: inline-flex; }
+  .sidebar-close, .compact .compact-open { display: none; }
   .topbar { padding-inline: 9px; }
   .top-actions { gap: 3px; }
   .top-icon { width: 27px; }
